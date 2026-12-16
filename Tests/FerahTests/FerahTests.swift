@@ -396,3 +396,45 @@ struct DiskTests {
     #expect(!FileManager.default.fileExists(atPath: movedA.path))
     #expect(FileManager.default.fileExists(atPath: movedB.path))
 }
+
+// MARK: Disk haritası
+
+@Test func folderMapMeasuresChildrenAndSkipsLinks() async throws {
+    let base = FileManager.default.temporaryDirectory.appendingPathComponent("ferah-map-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: base) }
+    let fm = FileManager.default
+    try fm.createDirectory(at: base.appendingPathComponent("buyuk/ic"), withIntermediateDirectories: true)
+    try Data(count: 2_000_000).write(to: base.appendingPathComponent("buyuk/ic/video.mov"))
+    try fm.createDirectory(at: base.appendingPathComponent("Uygulama.app/Contents"), withIntermediateDirectories: true)
+    try Data(count: 300_000).write(to: base.appendingPathComponent("Uygulama.app/Contents/ikili"))
+    try Data(count: 500_000).write(to: base.appendingPathComponent(".gizli-dosya"))
+    try fm.createSymbolicLink(at: base.appendingPathComponent("baglanti"), withDestinationURL: base.appendingPathComponent("buyuk"))
+
+    let seen = Counter()
+    let entries = await FolderMap.measure(base, width: 2) { _ in await seen.increment() }
+    #expect(entries.map(\.name) == ["buyuk", ".gizli-dosya", "Uygulama.app"])
+    #expect(entries[0].isFolder)
+    #expect(!entries[2].isFolder, "uygulama paketleri içine girilen klasör sayılmaz")
+    #expect(entries[0].bytes >= 2_000_000)
+    #expect(await seen.value == 3)
+}
+
+@Test func folderMapRemovalUpdatesAncestors() {
+    let home = URL(fileURLWithPath: "/Users/deneme")
+    let movies = home.appendingPathComponent("Movies")
+    let project = movies.appendingPathComponent("Proje")
+    var cache: [String: [FolderEntry]] = [
+        home.path: [FolderEntry(url: movies, bytes: 100, isFolder: true), FolderEntry(url: home.appendingPathComponent("Music"), bytes: 10, isFolder: true)],
+        movies.path: [FolderEntry(url: project, bytes: 60, isFolder: true), FolderEntry(url: movies.appendingPathComponent("a.mov"), bytes: 40, isFolder: false)],
+        project.path: [FolderEntry(url: project.appendingPathComponent("x"), bytes: 60, isFolder: false)],
+    ]
+    FolderMap.applyRemoval(of: project, bytes: 60, to: &cache)
+    #expect(cache[home.path]?.first?.bytes == 40)
+    #expect(cache[movies.path]?.map(\.name) == ["a.mov"])
+    #expect(cache[project.path] == nil)
+}
+
+actor Counter {
+    private(set) var value = 0
+    func increment() { value += 1 }
+}

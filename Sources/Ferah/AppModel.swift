@@ -5,7 +5,7 @@ import ServiceManagement
 import SwiftUI
 
 enum Section: String, CaseIterable, Identifiable, Hashable {
-    case overview, cleanup, largeFiles, projects, ports
+    case overview, cleanup, largeFiles, folders, projects, ports
 
     var id: String { rawValue }
 
@@ -14,6 +14,7 @@ enum Section: String, CaseIterable, Identifiable, Hashable {
         case .overview: "Özet"
         case .cleanup: "Temizlik"
         case .largeFiles: "Büyük dosyalar"
+        case .folders: "Disk haritası"
         case .projects: "Projeler"
         case .ports: "Çalışan sunucular"
         }
@@ -24,6 +25,7 @@ enum Section: String, CaseIterable, Identifiable, Hashable {
         case .overview: "gauge.with.dots.needle.33percent"
         case .cleanup: "sparkles"
         case .largeFiles: "doc.on.doc"
+        case .folders: "chart.bar.doc.horizontal"
         case .projects: "folder.badge.gearshape"
         case .ports: "antenna.radiowaves.left.and.right"
         }
@@ -99,10 +101,20 @@ final class AppModel {
                 model.refreshDisk()
                 model.scan()
                 if model.largeFilesLoadedAt != nil { model.findLargeFiles() }
+                model.mapCache = [:]
+                if model.section == .folders { model.loadMap() }
                 if result.restored > 0 { NSSound(named: "Pop")?.play() }
             }
         }
     }
+
+    // Disk haritası
+    var mapPath: [URL] = [FileManager.default.homeDirectoryForCurrentUser]
+    var mapCache: [String: [FolderEntry]] = [:]
+    var mapLoading: Set<String> = []
+    var mapExpected: [String: Int] = [:]
+    private var mapTask: Task<Void, Never>?
+    private var mapGeneration = 0
 
     /// Ana pencereyi açar; menü çubuğu etiketi tarafından atanır.
     var openMainWindow: (() -> Void)?
@@ -313,6 +325,9 @@ final class AppModel {
                     return copy.entries.isEmpty ? nil : copy
                 }
                 model.largeFiles.removeAll { movedPaths.contains($0.id) }
+                for url in outcome.moved {
+                    FolderMap.applyRemoval(of: url, bytes: sizes[url] ?? 0, to: &model.mapCache)
+                }
                 model.projects = model.projects.map { project in
                     var p = project
                     p.artifacts.removeAll { movedPaths.contains($0.id) }
@@ -337,6 +352,66 @@ final class AppModel {
             await MainActor.run {
                 AppModel.shared.lastCleanup = nil
                 AppModel.shared.refreshDisk()
+            }
+        }
+    }
+
+    // MARK: Disk haritası
+
+    var mapFolder: URL { mapPath.last ?? FileManager.default.homeDirectoryForCurrentUser }
+
+    func openMapFolder(_ url: URL) {
+        mapPath.append(url)
+        loadMap()
+    }
+
+    func goToMapLevel(_ index: Int) {
+        guard mapPath.indices.contains(index) else { return }
+        mapPath = Array(mapPath.prefix(index + 1))
+        loadMap()
+    }
+
+    func mapUp() {
+        guard mapPath.count > 1 else { return }
+        mapPath.removeLast()
+        loadMap()
+    }
+
+    /// Geçerli klasörü ölçer; önbellekte varsa yeniden ölçmez (`force` hariç).
+    func loadMap(force: Bool = false) {
+        guard !demoMode else { return }
+        let folder = mapFolder
+        let key = folder.path
+        if !force, mapCache[key] != nil || mapLoading.contains(key) { return }
+        mapTask?.cancel()
+        mapGeneration += 1
+        let generation = mapGeneration
+        mapLoading = [key]
+        mapCache[key] = []
+        mapExpected[key] = nil
+        mapTask = Task.detached(priority: .utility) {
+            let expected = FolderMap.children(of: folder).count
+            await MainActor.run {
+                guard AppModel.shared.mapGeneration == generation else { return }
+                AppModel.shared.mapExpected[key] = expected
+            }
+            let entries = await FolderMap.measure(folder) { entry in
+                await MainActor.run {
+                    let model = AppModel.shared
+                    guard model.mapGeneration == generation else { return }
+                    model.mapCache[key, default: []].append(entry)
+                }
+            }
+            let cancelled = Task.isCancelled
+            await MainActor.run {
+                let model = AppModel.shared
+                guard model.mapGeneration == generation else {
+                    // Yerine yenisi başladı; yarım kalan liste önbellekte kalmasın
+                    if !model.mapLoading.contains(key), cancelled { model.mapCache[key] = nil }
+                    return
+                }
+                model.mapLoading.remove(key)
+                model.mapCache[key] = cancelled ? nil : entries
             }
         }
     }

@@ -34,4 +34,24 @@ enum Report {
         print("\nÇalışan sunucular:")
         for port in ports { print("  :\(port.port) \(port.projectName ?? port.process) — \(port.summary)") }
     }
+
+    /// `--map`: bir klasörün içindekileri boyuta göre sıralı yazar.
+    static func map(_ folder: URL) async {
+        setvbuf(stdout, nil, _IONBF, 0)
+        let started = Date()
+        print("\(Format.shortPath(folder)) ölçülüyor…")
+        let entries = await FolderMap.measure(folder) { _ in }
+        let total = entries.reduce(0) { $0 + $1.bytes }
+        let largest = max(entries.first?.bytes ?? 1, 1)
+        for entry in entries.prefix(30) {
+            let bar = String(repeating: "█", count: max(1, Int(24 * Double(entry.bytes) / Double(largest))))
+            let size = Format.bytes(entry.bytes).padding(toLength: 9, withPad: " ", startingAt: 0)
+            print("  \(size) \(bar.padding(toLength: 24, withPad: " ", startingAt: 0)) \(entry.name)\(entry.isFolder ? "/" : "")")
+        }
+        if entries.count > 30 {
+            let rest = entries.dropFirst(30).reduce(0) { $0 + $1.bytes }
+            print("  \(Format.bytes(rest).padding(toLength: 9, withPad: " ", startingAt: 0)) \(String(repeating: " ", count: 24)) ve \(entries.count - 30) öğe daha")
+        }
+        print("  Toplam: \(Format.bytes(total)) · \(entries.count) öğe · \(String(format: "%.1f", Date().timeIntervalSince(started))) sn")
+    }
 }

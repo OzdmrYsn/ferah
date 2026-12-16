@@ -21,6 +21,18 @@ enum DemoData {
         let root = url("Documents/GitHub")
         func project(_ name: String) -> URL { root.appendingPathComponent(name) }
 
+        let homeMap: [(String, Int64, Bool)] = [
+            ("Library", 148_200, true), ("Movies", 96_400, true), ("Documents", 63_800, true),
+            ("Downloads", 23_100, true), ("Pictures", 18_300, true), ("Applications", 1_200, true),
+            (".npm", 10_030, true), (".cache", 6_840, true), (".lmstudio", 6_700, true),
+            (".ollama", 5_210, true), ("Desktop", 4_120, true), (".vscode", 3_080, true),
+            ("Music", 2_270, true), (".docker", 940, true), ("Proje sunumu.key", 610, false),
+            (".zsh_history", 1, false),
+        ]
+        model.mapCache[home.path] = homeMap.map { name, size, folder in
+            FolderEntry(url: url(name), bytes: size * mb, isFolder: folder)
+        }
+
         model.cleanupItems = [
             CleanupItem(id: "npm", title: "npm önbelleği", detail: "npm'in daha önce indirdiği paketlerin kopyaları. Projelerin etkilenmez.", category: .developer, safety: .safe,
                         entries: [CleanupEntry(url: url(".npm/_cacache"), bytes: 9_620 * mb), CleanupEntry(url: url(".npm/_npx"), bytes: 410 * mb)],

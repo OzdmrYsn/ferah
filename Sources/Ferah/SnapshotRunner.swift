@@ -29,7 +29,7 @@ enum SnapshotRunner {
             let size = NSSize(width: 1120, height: 740)
             let shots: [(String, Section)] = [
                 ("overview", .overview), ("cleanup", .cleanup), ("projects", .projects),
-                ("ports", .ports), ("large-files", .largeFiles),
+                ("ports", .ports), ("large-files", .largeFiles), ("folders", .folders),
             ]
             var delay = 0.0
             for (name, section) in shots {
@@ -38,7 +38,7 @@ enum SnapshotRunner {
                     let view = RootView().environment(model).tint(Theme.accent)
                     capture(window: view, size: size, appearance: appearance, to: outputFolder.appendingPathComponent("\(name)\(suffix).png"))
                 }
-                delay += 1.6
+                delay += 2.4
             }
             if demo {
                 // Temizlikten hemen sonraki durum: "Geri al" şeridi
@@ -52,7 +52,7 @@ enum SnapshotRunner {
                     capture(window: view, size: NSSize(width: 900, height: 600), appearance: appearance, to: outputFolder.appendingPathComponent("after-cleanup\(suffix).png"))
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) { model.lastCleanup = nil }
                 }
-                delay += 1.6
+                delay += 2.4
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
                 let menu = MenuBarView().environment(model).tint(Theme.accent)

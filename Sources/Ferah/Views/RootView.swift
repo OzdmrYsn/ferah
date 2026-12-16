@@ -15,6 +15,7 @@ struct RootView: View {
                 case .overview: OverviewView()
                 case .cleanup: CleanupView()
                 case .largeFiles: LargeFilesView()
+                case .folders: FoldersView()
                 case .projects: ProjectsView()
                 case .ports: PortsView()
                 }
