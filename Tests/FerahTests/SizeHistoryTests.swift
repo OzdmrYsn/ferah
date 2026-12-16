@@ -143,4 +143,31 @@ struct SizeHistoryTests {
         #expect(SizeHistory.decode(Data("bozuk".utf8)) == nil)
         #expect(SizeHistory.decode(Data()) == nil)
     }
+
+    // MARK: Süre sınırlı ölçüm
+
+    @Test func measureWithinReturnsEntries() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("ferah-within-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: root.appendingPathComponent("a"), withIntermediateDirectories: true)
+        try Data("abc".utf8).write(to: root.appendingPathComponent("a/x.txt"))
+        try Data("hello".utf8).write(to: root.appendingPathComponent("b.txt"))
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let started = Date()
+        let entries = await FolderMap.measureWithin(root, seconds: 5)
+        #expect(Date().timeIntervalSince(started) < 5)
+        #expect(entries.map(\.name).sorted() == ["a", "b.txt"])
+        #expect(entries.allSatisfy { !$0.isPending && $0.bytes > 0 })
+    }
+
+    @Test func collectStopsAtDeadlineWhenAFolderNeverAnswers() async {
+        let started = Date()
+        let entries = await FolderMap.collect(within: 1) { onEntry in
+            await onEntry(FolderEntry(url: URL(fileURLWithPath: "/u/hazir"), bytes: GB, isFolder: true))
+            // iCloud'da takılan klasör: iptale de yanıt vermez
+            await withCheckedContinuation { (_: CheckedContinuation<Void, Never>) in }
+        }
+        #expect(Date().timeIntervalSince(started) < 3)
+        #expect(entries.map(\.name) == ["hazir"])
+    }
 }

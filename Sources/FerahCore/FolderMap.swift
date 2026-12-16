@@ -133,6 +133,33 @@ public enum FolderMap {
         return results.sorted { $0.bytes > $1.bytes }
     }
 
+    /// Klasörü en fazla `seconds` saniye ölçer ve o ana kadar ölçülebilenleri döndürür.
+    /// Yanıt vermeyen bir klasör (ör. takılan iCloud Drive) sonucu bekletmez.
+    public static func measureWithin(_ folder: URL, seconds: TimeInterval, width: Int = 2) async -> [FolderEntry] {
+        await collect(within: seconds) { onEntry in
+            _ = await measure(folder, width: width, onEntry: onEntry)
+        }
+    }
+
+    /// `work`'ün bildirdiği öğeleri toplar; iş bitince ya da süre dolunca döner. İşin
+    /// kendisi beklenmez (iptale yanıt vermeyen bir sistem çağrısında takılı olabilir).
+    static func collect(
+        within seconds: TimeInterval,
+        _ work: @escaping @Sendable (_ onEntry: @escaping @Sendable (FolderEntry) async -> Void) async -> Void
+    ) async -> [FolderEntry] {
+        let collector = EntryCollector()
+        let task = Task.detached(priority: .background) {
+            await work { await collector.add($0) }
+            await collector.finish()
+        }
+        let deadline = Date().addingTimeInterval(seconds)
+        while Date() < deadline, await !collector.isDone {
+            try? await Task.sleep(nanoseconds: 200_000_000)
+        }
+        task.cancel()
+        return await collector.entries
+    }
+
     /// Önbellekteki listeleri bir taşımadan sonra günceller: taşınan öğe kaldırılır,
     /// onu içeren üst klasörlerin boyutundan düşülür.
     public static func applyRemoval(of removed: URL, bytes: Int64, to cache: inout [String: [FolderEntry]]) {
@@ -156,4 +183,13 @@ public enum FolderMap {
         }
         cache[path] = nil
     }
+}
+
+/// Süre sınırlı ölçümün sonuçlarını toplar.
+private actor EntryCollector {
+    private(set) var entries: [FolderEntry] = []
+    private(set) var isDone = false
+
+    func add(_ entry: FolderEntry) { entries.append(entry) }
+    func finish() { isDone = true }
 }
