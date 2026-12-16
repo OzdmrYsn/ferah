@@ -2,7 +2,7 @@
 
 Ferah'taki önemli değişiklikler. İndirmeler: [Sürümler](https://github.com/OzdmrYsn/ferah/releases).
 
-## Yayımlanmadı
+## 1.4.0 · 16 Aralık 2026
 
 - **Ne büyüdü?** Ferah diskin, ev klasörünün üst düzeyindeki klasörlerin ve tanıdığı önbelleklerin boyutunu her gün kaydeder. Özet ekranındaki yeni kart son 7 ya da 30 günde diskin ne kadar dolduğunu, en çok büyüyen 5 konumu ve bu hızla diskin kaç günde dolacağını gösterir; satıra tıklayınca o klasör disk haritasında ya da o önbellek Temizlik'te açılır.
 - Menü çubuğu penceresinde haftalık özet: "Bu hafta +16 GB · en çok: ~/Movies".
