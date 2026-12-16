@@ -83,8 +83,22 @@ public enum Trash {
             "Library/Mobile Documents", ".ssh", ".gnupg", "Library/Keychains",
         ]
         if forbidden.contains(relative) { return false }
-        let forbiddenPrefixes = ["Library/Keychains/", ".ssh/", ".gnupg/", "Library/Mobile Documents/"]
+        let forbiddenPrefixes = ["Library/Keychains/", ".ssh/", ".gnupg/", "Library/Mobile Documents/", ".Trash/"]
         if forbiddenPrefixes.contains(where: { relative.hasPrefix($0) }) { return false }
+        // Kişisel veriler, diğer uygulamaların verileri ve bulut klasörleri: içleri dahil.
+        // (iPhone yedekleri bilerek hariç: Ferah onları tek tek önerir.)
+        let personal = FolderMap.protectedRelativePaths.filter { $0 != "Library/Application Support/MobileSync" && $0 != ".Trash" }
+            + ["Library/Preferences", "Library/CloudStorage", "Library/Application Support/iCloud"]
+        let lowered = relative.lowercased()
+        for protected in personal {
+            let p = protected.lowercased()
+            if lowered == p || lowered.hasPrefix(p + "/") { return false }
+        }
+        // Fotoğraflar arşivi ve benzeri kitaplıklar, nerede olursa olsun
+        let libraries = [".photoslibrary", ".musiclibrary", ".tvlibrary", ".photolibrary"]
+        if relative.split(separator: "/").contains(where: { part in libraries.contains { part.lowercased().hasSuffix($0) } }) {
+            return false
+        }
         return true
     }
 

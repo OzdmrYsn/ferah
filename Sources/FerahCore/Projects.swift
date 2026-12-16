@@ -165,9 +165,24 @@ public struct Project: Sendable, Hashable, Identifiable {
 public enum ProjectScanner {
     /// Varsayılan proje kökleri: var olanlar.
     public static func defaultRoots(home: URL = FileManager.default.homeDirectoryForCurrentUser) -> [URL] {
-        ["Documents/GitHub", "Developer", "Projects", "Code", "code", "dev", "Sites", "Documents/Projects", "Desktop/Projects"]
-            .map { home.appendingPathComponent($0, isDirectory: true) }
-            .filter { isDirectory($0) }
+        uniqueFolders(
+            ["Documents/GitHub", "Developer", "Projects", "Code", "code", "dev", "Sites", "Documents/Projects", "Desktop/Projects"]
+                .map { home.appendingPathComponent($0, isDirectory: true) }
+                .filter { isDirectory($0) }
+        )
+    }
+
+    /// Aynı klasörü gösteren yolları (büyük/küçük harf duyarsız disklerde "Code" ve "code",
+    /// sembolik bağlantılar) tekilleştirir; ilk görüleni tutar.
+    public static func uniqueFolders(_ urls: [URL]) -> [URL] {
+        var seen = Set<NSObject>()
+        var seenPaths = Set<String>()
+        return urls.filter { url in
+            if let id = (try? url.resourceValues(forKeys: [.fileResourceIdentifierKey]))?.fileResourceIdentifier as? NSObject {
+                return seen.insert(id).inserted
+            }
+            return seenPaths.insert(url.standardizedFileURL.resolvingSymlinksInPath().path.lowercased()).inserted
+        }
     }
 
     static let dependencyNames: Set<String> = ["node_modules", ".venv", "venv", "Pods"]
@@ -177,7 +192,7 @@ public enum ProjectScanner {
     /// Kökler altındaki projeleri bulur. Her kökün doğrudan alt klasörü bir projedir.
     public static func scan(roots: [URL], includeGit: Bool = true, measure: Bool = true) async -> [Project] {
         var folders: [URL] = []
-        for root in roots {
+        for root in uniqueFolders(roots) {
             let children = (try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: [.isDirectoryKey, .isPackageKey], options: [.skipsHiddenFiles])) ?? []
             for child in children where isDirectory(child) && !isPackage(child) {
                 folders.append(child)
@@ -289,9 +304,14 @@ public enum ProjectScanner {
         let fm = FileManager.default
         switch name {
         case "node_modules":
-            return .dependencies
+            // package.json yoksa "npm install" ile geri getirilemez
+            return siblings.contains("package.json") ? .dependencies : nil
         case ".venv", "venv", "env":
-            return fm.fileExists(atPath: url.appendingPathComponent("pyvenv.cfg").path) ? .dependencies : nil
+            // Bağımlılık listesi yoksa sanal ortam yeniden kurulamaz
+            guard fm.fileExists(atPath: url.appendingPathComponent("pyvenv.cfg").path) else { return nil }
+            let specs = ["pyproject.toml", "setup.py", "setup.cfg", "Pipfile", "uv.lock", "poetry.lock", "environment.yml"]
+            let hasSpec = specs.contains(where: siblings.contains) || siblings.contains { $0.hasPrefix("requirements") && $0.hasSuffix(".txt") }
+            return hasSpec ? .dependencies : nil
         case "Pods":
             return siblings.contains("Podfile") ? .dependencies : nil
         case "target":
@@ -300,9 +320,30 @@ public enum ProjectScanner {
             return siblings.contains("Package.swift") ? .build : nil
         case "dist", "out", "build":
             let markers = ["package.json", "pyproject.toml", "setup.py", "electron-builder.yml", "vite.config.ts", "vite.config.js"]
-            return markers.contains(where: siblings.contains) ? .build : nil
+            guard markers.contains(where: siblings.contains) else { return nil }
+            // "build" ve "out" bazen kaynak içerir (electron-builder simgeleri, eski
+            // webpack betikleri). Git deposunda yalnızca yok sayılan (.gitignore)
+            // klasörler; git yoksa yalnızca "dist" çıktı sayılır.
+            switch gitIgnoreState(of: url) {
+            case .ignored: return .build
+            case .tracked: return nil
+            case .noRepository: return name == "dist" ? .build : nil
+            }
         default:
             return buildNames.contains(name) && name.hasPrefix(".") ? .build : nil
+        }
+    }
+
+    enum GitIgnoreState { case ignored, tracked, noRepository }
+
+    /// Bir yol git tarafından yok sayılıyor mu? (`git check-ignore`)
+    static func gitIgnoreState(of url: URL) -> GitIgnoreState {
+        let parent = url.deletingLastPathComponent()
+        let result = Shell.run("/usr/bin/git", ["-C", parent.path, "check-ignore", "-q", url.lastPathComponent], timeout: 5)
+        switch result.status {
+        case 0: return .ignored
+        case 1: return .tracked
+        default: return .noRepository
         }
     }
 

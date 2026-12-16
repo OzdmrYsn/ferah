@@ -175,6 +175,7 @@ struct CleanupTests {
         try write(2_000_000, to: projects.appendingPathComponent("site/dist/app.js"))
         try write(100, to: projects.appendingPathComponent("notes/README.md"))
         try write(10, to: projects.appendingPathComponent("api/.venv/pyvenv.cfg"))
+        try write(10, to: projects.appendingPathComponent("api/requirements.txt"))
         try write(1_500_000, to: projects.appendingPathComponent("api/.venv/lib/x.so"))
 
         var scanner = CleanupScanner(home: home, projectRoots: [projects])
@@ -248,6 +249,15 @@ struct SafetyTests {
         #expect(!Trash.isAllowed(URL(fileURLWithPath: "/Users/baskasi/Library/Caches/x"), home: home))
         #expect(Trash.isAllowed(URL(fileURLWithPath: "/Users/deneme/Library/Caches/com.spotify.client"), home: home))
         #expect(Trash.isAllowed(URL(fileURLWithPath: "/Users/deneme/Code/site/node_modules"), home: home))
+        // Kişisel veriler, diğer uygulamaların verileri ve bulut klasörleri
+        for path in ["Library/Mail/V10", "Library/Containers/com.apple.Notes", "Library/Group Containers/x",
+                     "Library/CloudStorage/GoogleDrive-a/Belge.pdf", "Library/Preferences/com.apple.finder.plist",
+                     "Library/Messages", "Pictures/Photos Library.photoslibrary", "Pictures/Eski.photoslibrary/database",
+                     ".Trash/eski.dmg", "library/mail/V10"] {
+            #expect(!Trash.isAllowed(URL(fileURLWithPath: "/Users/deneme/" + path), home: home), "\(path) korunmalı")
+        }
+        // iPhone yedekleri tek tek taşınabilir
+        #expect(Trash.isAllowed(URL(fileURLWithPath: "/Users/deneme/Library/Application Support/MobileSync/Backup/ABC123"), home: home))
     }
 
     @Test func trashMovesOnlyAllowed() throws {
@@ -452,4 +462,48 @@ actor Counter {
     let summary = SizeCalculator.summary(of: base.appendingPathComponent("Library"), skipping: skipping)
     #expect(summary.bytes >= 1_000_000)
     #expect(summary.bytes < 3_000_000, "korumalı klasörün içi sayılmamalı")
+}
+
+// MARK: Yeniden oluşturulabilir klasör kuralları
+
+@Test func unrebuildableFoldersAreNotOffered() throws {
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent("ferah-rules-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: root) }
+    let fm = FileManager.default
+    func make(_ path: String, _ bytes: Int = 10) throws {
+        let url = root.appendingPathComponent(path)
+        try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(count: bytes).write(to: url)
+    }
+    // Bağımlılık listesi olmayan sanal ortam: yeniden kurulamaz
+    try make("betik/.venv/pyvenv.cfg")
+    try make("betik/.venv/lib/x.so", 500_000)
+    // package.json olmayan node_modules
+    try make("yarim/node_modules/a/index.js", 500_000)
+    // Git deposunda izlenen build klasörü (electron-builder simgeleri)
+    try make("masaustu/package.json")
+    try make("masaustu/build/icon.icns", 500_000)
+    // Git deposunda yok sayılan dist: çıktı
+    try make("masaustu/dist/main.js", 500_000)
+    try make("masaustu/.gitignore")
+    try Data("dist/\n".utf8).write(to: root.appendingPathComponent("masaustu/.gitignore"))
+    let git = Shell.run("/usr/bin/git", ["-C", root.appendingPathComponent("masaustu").path, "init", "-q"])
+    try #require(git.status == 0)
+    _ = Shell.run("/usr/bin/git", ["-C", root.appendingPathComponent("masaustu").path, "add", "build/icon.icns"])
+
+    let artifacts = { (name: String) in
+        ProjectScanner.findArtifacts(in: root.appendingPathComponent(name), maxDepth: 3).map { $0.0.lastPathComponent }.sorted()
+    }
+    #expect(artifacts("betik").isEmpty)
+    #expect(artifacts("yarim").isEmpty)
+    #expect(artifacts("masaustu") == ["dist"])
+}
+
+@Test func caseInsensitiveDuplicateRootsAreMerged() throws {
+    let base = FileManager.default.temporaryDirectory.appendingPathComponent("ferah-roots-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: base) }
+    try FileManager.default.createDirectory(at: base.appendingPathComponent("Code"), withIntermediateDirectories: true)
+    let roots = ProjectScanner.uniqueFolders([base.appendingPathComponent("Code"), base.appendingPathComponent("code"), base.appendingPathComponent("Code")])
+    // APFS varsayılan olarak büyük/küçük harf duyarsızdır: üçü aynı klasör
+    #expect(roots.count == 1)
 }
