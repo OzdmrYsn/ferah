@@ -193,7 +193,7 @@ public enum ProjectScanner {
     public static func scan(roots: [URL], includeGit: Bool = true, measure: Bool = true) async -> [Project] {
         var folders: [URL] = []
         for root in uniqueFolders(roots) {
-            let children = (try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: [.isDirectoryKey, .isPackageKey], options: [.skipsHiddenFiles])) ?? []
+            let children = (try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles])) ?? []
             for child in children where isDirectory(child) && !isPackage(child) {
                 folders.append(child)
             }
@@ -388,8 +388,18 @@ public enum ProjectScanner {
         return FileManager.default.fileExists(atPath: url.path, isDirectory: &dir) && dir.boolValue
     }
 
+    /// Paket mi (.app, .photoslibrary…)? Yalnızca uzantıya bakar: `isPackage` kaynak değeri
+    /// genişletilmiş öznitelik okur ve iCloud Drive yanıt vermediğinde bütün taramayı
+    /// bekletiyordu. Proje klasörlerinin uzantısı olmaz.
+    static let packageExtensions: Set<String> = [
+        "app", "bundle", "framework", "plugin", "kext", "appex", "xpc",
+        "photoslibrary", "musiclibrary", "tvlibrary", "photolibrary", "fcpbundle", "lrlibrary",
+        "xcarchive", "xcodeproj", "xcworkspace", "playground", "rtfd", "pages", "numbers", "key",
+        "logicx", "band", "imovielibrary", "dvdmedia",
+    ]
+
     static func isPackage(_ url: URL) -> Bool {
-        (try? url.resourceValues(forKeys: [.isPackageKey]).isPackage) ?? false
+        packageExtensions.contains(url.pathExtension.lowercased())
     }
 
     static func isSymlink(_ url: URL) -> Bool {

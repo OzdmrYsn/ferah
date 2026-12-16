@@ -2,6 +2,10 @@
 
 Ferah'taki önemli değişiklikler. İndirmeler: [Sürümler](https://github.com/OzdmrYsn/ferah/releases).
 
+## Yayımlanmadı
+
+- Proje taraması paket kontrolü için dosyaların genişletilmiş özniteliklerini okumaz (yalnızca uzantıya bakar); iCloud Drive yanıt vermediğinde tarama tek bir klasörü beklemez.
+
 ## 1.3.2 · 16 Aralık 2026
 
 - **iCloud Drive yanıt vermediğinde donma düzeltildi:** dosya simgeleri artık arka planda yüklenir. Disk haritası, Belgeler gibi takılan bir klasör yüzünden boş kalmaz; diğer klasörler ölçülmeye devam eder.
