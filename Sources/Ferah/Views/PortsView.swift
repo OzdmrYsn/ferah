@@ -123,6 +123,7 @@ struct PortRow: View {
                 }
                 .buttonStyle(.borderless)
                 .help("Tarayıcıda aç: \(port.url.absoluteString)")
+                .accessibilityLabel("Tarayıcıda aç")
             }
             if let onStop, port.isStoppable {
                 Button(action: onStop) {
@@ -131,6 +132,7 @@ struct PortRow: View {
                 }
                 .buttonStyle(.borderless)
                 .help("Durdur")
+                .accessibilityLabel("Sunucuyu durdur")
             }
         }
         .padding(.vertical, compact ? 2 : 6)

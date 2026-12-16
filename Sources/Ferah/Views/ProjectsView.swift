@@ -220,5 +220,6 @@ private struct ProjectRow: View {
         }
         .buttonStyle(.borderless)
         .help(help)
+        .accessibilityLabel(help)
     }
 }

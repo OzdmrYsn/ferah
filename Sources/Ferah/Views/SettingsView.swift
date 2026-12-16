@@ -90,6 +90,8 @@ private struct FolderSettings: View {
                 } label: {
                     Image(systemName: "plus")
                 }
+                .help("Proje klasörü ekle")
+                .accessibilityLabel("Proje klasörü ekle")
                 Button {
                     if let selection {
                         model.settings.projectRoots.removeAll { $0 == selection }
@@ -100,6 +102,8 @@ private struct FolderSettings: View {
                     Image(systemName: "minus")
                 }
                 .disabled(selection == nil)
+                .help("Seçili klasörü kaldır")
+                .accessibilityLabel("Seçili klasörü kaldır")
                 Spacer()
                 Button("Varsayılanlara dön") {
                     UserDefaults.standard.removeObject(forKey: "projectRoots")

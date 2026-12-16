@@ -22,6 +22,7 @@ struct MenuBarView: View {
                 .buttonStyle(.borderless)
                 .disabled(model.isScanning)
                 .help("Yeniden tara")
+                .accessibilityLabel("Yeniden tara")
             }
 
             if let disk = model.disk {
@@ -134,6 +135,7 @@ struct MenuBarView: View {
                 }
                 .buttonStyle(.borderless)
                 .help("Ayarlar")
+                .accessibilityLabel("Ayarlar")
                 Button("Çık") { NSApp.terminate(nil) }
                     .keyboardShortcut("q")
             }

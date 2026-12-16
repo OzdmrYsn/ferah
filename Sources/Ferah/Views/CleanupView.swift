@@ -216,6 +216,7 @@ private struct CleanupRow: View {
                 }
                 .buttonStyle(.plain)
                 .help(expanded ? "Gizle" : "Ayrıntıları göster")
+                .accessibilityLabel(expanded ? "Ayrıntıları gizle" : "Ayrıntıları göster")
             }
             .padding(.vertical, 6)
             .contentShape(Rectangle())
@@ -280,6 +281,7 @@ private struct EntryRow: View {
             }
             .buttonStyle(.borderless)
             .help("Finder'da göster")
+            .accessibilityLabel("Finder'da göster")
         }
         .padding(.vertical, 4)
         .padding(.horizontal, 6)

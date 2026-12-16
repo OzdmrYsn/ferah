@@ -377,6 +377,7 @@ struct TrashBanner: View {
                 }
                 .buttonStyle(.borderless)
                 .help("Kapat")
+                .accessibilityLabel("Bildirimi kapat")
             }
             .padding(14)
             .background(Theme.accent.opacity(0.10), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
