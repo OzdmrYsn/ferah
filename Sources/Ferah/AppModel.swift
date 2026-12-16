@@ -390,18 +390,39 @@ final class AppModel {
         mapCache[key] = []
         mapExpected[key] = nil
         mapTask = Task.detached(priority: .utility) {
-            let expected = FolderMap.children(of: folder).count
+            let placeholders = FolderMap.placeholders(for: folder)
             await MainActor.run {
                 guard AppModel.shared.mapGeneration == generation else { return }
-                AppModel.shared.mapExpected[key] = expected
+                AppModel.shared.mapExpected[key] = placeholders.count
+                AppModel.shared.mapCache[key] = placeholders
             }
-            let entries = await FolderMap.measure(folder) { entry in
+            // Sonuçlar toplanır ve saniyede en fazla beş kez arayüze yazılır;
+            // her öğe için ayrı çizim büyük klasörlerde arayüzü yavaşlatıyordu.
+            let batcher = EntryBatcher()
+            @Sendable func apply(_ batch: [FolderEntry]) async {
+                guard !batch.isEmpty else { return }
                 await MainActor.run {
                     let model = AppModel.shared
                     guard model.mapGeneration == generation else { return }
-                    model.mapCache[key, default: []].append(entry)
+                    var list = model.mapCache[key] ?? []
+                    var index: [String: Int] = [:]
+                    for (i, item) in list.enumerated() { index[item.id] = i }
+                    for entry in batch {
+                        if let i = index[entry.id] { list[i] = entry } else { list.append(entry) }
+                    }
+                    model.mapCache[key] = list
                 }
             }
+            let flusher = Task.detached(priority: .utility) {
+                while !Task.isCancelled {
+                    try? await Task.sleep(nanoseconds: 200_000_000)
+                    await apply(await batcher.drain())
+                }
+            }
+            let entries = await FolderMap.measure(folder) { entry in
+                await batcher.add(entry)
+            }
+            flusher.cancel()
             let cancelled = Task.isCancelled
             await MainActor.run {
                 let model = AppModel.shared
@@ -555,5 +576,19 @@ enum MenuBarStyle: String, CaseIterable, Identifiable {
         case .percent: "Doluluk (%91)"
         case .icon: "Yalnızca simge"
         }
+    }
+}
+
+/// Disk haritası ölçümlerini toplu halde arayüze aktarmak için ara bellek.
+private actor EntryBatcher {
+    private var pending: [FolderEntry] = []
+
+    func add(_ entry: FolderEntry) {
+        pending.append(entry)
+    }
+
+    func drain() -> [FolderEntry] {
+        defer { pending = [] }
+        return pending
     }
 }

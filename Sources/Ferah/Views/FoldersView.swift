@@ -8,9 +8,15 @@ struct FoldersView: View {
     @State private var showAll = false
 
     private var key: String { model.mapFolder.path }
+    /// Ölçülmekte olanlar en üstte (genelde en büyükler onlardır), sonra boyuta göre.
     private var entries: [FolderEntry] {
-        (model.mapCache[key] ?? []).sorted { $0.bytes > $1.bytes }
+        (model.mapCache[key] ?? []).sorted { a, b in
+            if a.isPending != b.isPending { return a.isPending }
+            if a.isPending { return a.name.localizedStandardCompare(b.name) == .orderedAscending }
+            return a.bytes > b.bytes
+        }
     }
+    private var measuredCount: Int { (model.mapCache[key] ?? []).filter { !$0.isPending }.count }
     private var total: Int64 { entries.reduce(0) { $0 + $1.bytes } }
     private var isLoading: Bool { model.mapLoading.contains(key) }
 
@@ -76,7 +82,7 @@ struct FoldersView: View {
 
     private var subtitle: String {
         if isLoading {
-            let done = model.mapCache[key]?.count ?? 0
+            let done = measuredCount
             if let expected = model.mapExpected[key], expected > 0 {
                 return "Ölçülüyor: \(done)/\(expected)"
             }
@@ -91,7 +97,7 @@ struct FoldersView: View {
         let largest = max(entries.first?.bytes ?? 1, 1)
         return List {
             ForEach(shown) { entry in
-                FolderRow(entry: entry, total: max(total, 1), largest: largest) {
+                FolderRow(entry: entry, total: max(total, 1), largest: largest, showPercent: !isLoading) {
                     if entry.isFolder { model.openMapFolder(entry.url) }
                 } onTrash: {
                     pendingTrash = entry
@@ -179,6 +185,7 @@ private struct FolderRow: View {
     let entry: FolderEntry
     let total: Int64
     let largest: Int64
+    var showPercent = true
     let onOpen: () -> Void
     let onTrash: () -> Void
 
@@ -209,7 +216,7 @@ private struct FolderRow: View {
                     }
                 }
                 GeometryReader { proxy in
-                    if entry.isProtected {
+                    if entry.isProtected || entry.isPending {
                         Capsule().fill(.quaternary.opacity(0.4))
                     } else {
                     ZStack(alignment: .leading) {
@@ -223,14 +230,22 @@ private struct FolderRow: View {
                 .frame(height: 5)
             }
 
-            if entry.isProtected {
+            if entry.isPending {
+                HStack(spacing: 6) {
+                    ProgressView().controlSize(.mini)
+                    Text("ölçülüyor")
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .frame(width: 128, alignment: .trailing)
+            } else if entry.isProtected {
                 Label("macOS korumalı", systemImage: "lock.fill")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .frame(width: 128, alignment: .trailing)
                     .help("Diğer uygulamaların verileri ve kişisel veriler. macOS bu klasörlerin okunmasına izin vermediği için Ferah ölçmez.")
             } else {
-                Text(percentText)
+                Text(showPercent ? percentText : "")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
@@ -260,7 +275,7 @@ private struct FolderRow: View {
             Button("Yolu kopyala") { Actions.copy(entry.url.path) }
             Divider()
             Button("Çöp Kutusu'na taşı…", role: .destructive) { onTrash() }
-                .disabled(!Trash.isAllowed(entry.url))
+                .disabled(entry.isPending || entry.isProtected || !Trash.isAllowed(entry.url))
         }
         .help(entry.isFolder ? "İçine girmek için tıkla" : Format.shortPath(entry.url))
     }

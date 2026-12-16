@@ -9,16 +9,19 @@ public struct FolderEntry: Sendable, Identifiable, Hashable {
     public var files: Int
     /// macOS'un koruduğu ve Ferah'ın ölçmediği klasör (diğer uygulamaların verileri, Mail…).
     public var isProtected: Bool = false
+    /// Henüz ölçülmedi (liste ölçüm sürerken önceden doldurulur).
+    public var isPending: Bool = false
 
     public var id: String { url.path }
     public var name: String { url.lastPathComponent }
 
-    public init(url: URL, bytes: Int64, isFolder: Bool, files: Int = 0, isProtected: Bool = false) {
+    public init(url: URL, bytes: Int64, isFolder: Bool, files: Int = 0, isProtected: Bool = false, isPending: Bool = false) {
         self.url = url
         self.bytes = bytes
         self.isFolder = isFolder
         self.files = files
         self.isProtected = isProtected
+        self.isPending = isPending
     }
 }
 
@@ -54,6 +57,16 @@ public enum FolderMap {
         return values.isDirectory == true && values.isPackage != true
     }
 
+    /// Ölçüm başlamadan gösterilecek satırlar: her çocuk "ölçülüyor" olarak.
+    public static func placeholders(for folder: URL) -> [FolderEntry] {
+        let skipping = protectedPaths()
+        return children(of: folder).map { url in
+            skipping.contains(url.path)
+                ? FolderEntry(url: url, bytes: 0, isFolder: false, isProtected: true)
+                : FolderEntry(url: url, bytes: 0, isFolder: isBrowsableFolder(url), isPending: true)
+        }
+    }
+
     /// Çocukları paralel ölçer; her biri bitince `onEntry` çağrılır. İptal edilirse erken döner.
     /// - Parameter width: aynı anda ölçülecek en fazla öğe (diski boğmamak için).
     @discardableResult
@@ -62,18 +75,35 @@ public enum FolderMap {
         width: Int = 6,
         onEntry: @escaping @Sendable (FolderEntry) async -> Void
     ) async -> [FolderEntry] {
-        let urls = children(of: folder)
+        let all = children(of: folder)
         let skipping = protectedPaths()
         var results: [FolderEntry] = []
+
+        // Dosyalar ve korumalı klasörler anında biter; önce onları bildir ki
+        // büyük klasörler ölçülürken liste boş kalmasın.
+        var urls: [URL] = []
+        for url in all {
+            if Task.isCancelled { return results }
+            if skipping.contains(url.path) {
+                let entry = FolderEntry(url: url, bytes: 0, isFolder: false, isProtected: true)
+                results.append(entry)
+                await onEntry(entry)
+            } else if (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) != true {
+                let summary = SizeCalculator.summary(of: url)
+                let entry = FolderEntry(url: url, bytes: summary.bytes, isFolder: false, files: summary.files)
+                results.append(entry)
+                await onEntry(entry)
+            } else {
+                urls.append(url)
+            }
+        }
+
         await withTaskGroup(of: FolderEntry?.self) { group in
             var iterator = urls.makeIterator()
             func addNext() -> Bool {
                 guard let url = iterator.next() else { return false }
                 group.addTask(priority: .utility) {
                     guard !Task.isCancelled else { return nil }
-                    if skipping.contains(url.path) {
-                        return FolderEntry(url: url, bytes: 0, isFolder: false, isProtected: true)
-                    }
                     let summary = SizeCalculator.summary(of: url, skipping: skipping, isCancelled: { Task.isCancelled })
                     guard !Task.isCancelled else { return nil }
                     return FolderEntry(url: url, bytes: summary.bytes, isFolder: isBrowsableFolder(url), files: summary.files)

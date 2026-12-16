@@ -219,15 +219,27 @@ enum Actions {
         NSPasteboard.general.setString(text, forType: .string)
     }
 
+    /// Simgeler her çizimde yeniden istenmesin diye önbellekte tutulur.
+    nonisolated(unsafe) private static let iconCache: NSCache<NSString, NSImage> = {
+        let cache = NSCache<NSString, NSImage>()
+        cache.countLimit = 2000
+        return cache
+    }()
+
     static func icon(for url: URL) -> NSImage {
+        let key = url.path as NSString
+        if let cached = iconCache.object(forKey: key) { return cached }
+        let image: NSImage
         if FileManager.default.fileExists(atPath: url.path) {
-            return NSWorkspace.shared.icon(forFile: url.path)
+            image = NSWorkspace.shared.icon(forFile: url.path)
+        } else if url.pathExtension.isEmpty {
+            // Dosya yoksa (örnek veriler) uzantıya göre simge
+            image = NSWorkspace.shared.icon(for: .folder)
+        } else {
+            image = NSWorkspace.shared.icon(for: UTType(filenameExtension: url.pathExtension) ?? .data)
         }
-        // Dosya yoksa (örnek veriler) uzantıya göre simge
-        if url.pathExtension.isEmpty {
-            return NSWorkspace.shared.icon(for: .folder)
-        }
-        return NSWorkspace.shared.icon(for: UTType(filenameExtension: url.pathExtension) ?? .data)
+        iconCache.setObject(image, forKey: key)
+        return image
     }
 
     static func openTrash() {
