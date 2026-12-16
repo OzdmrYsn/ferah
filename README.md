@@ -34,11 +34,12 @@ Geliştirici ve içerik üreticisi Mac'leri hızla dolar: npm önbelleği, Xcode
 
 | | |
 |---|---|
-| **Temizlik** | 40'tan fazla bilinen konum: npm, Yarn, pnpm, Bun, pip, uv, Homebrew, Xcode (DerivedData, cihaz destek dosyaları, arşivler), Simülatör, Electron, Playwright/Puppeteer/Selenium tarayıcıları, Prisma, Hugging Face, VS Code, Adobe medya önbelleği ve ses dalga dosyaları, After Effects disk önbelleği, DaVinci Resolve CacheClip, CapCut, uygulama önbellekleri, günlükler, iPhone güncelleme dosyaları ve yedekleri. |
+| **Temizlik** | 40'tan fazla bilinen konum: npm, Yarn, pnpm, Bun, pip, uv, Homebrew, Xcode (DerivedData, cihaz destek dosyaları, arşivler), Simülatör, Electron, Playwright/Puppeteer/Selenium tarayıcıları, Prisma, VS Code, Adobe medya önbelleği ve ses dalga dosyaları, After Effects disk önbelleği, DaVinci Resolve CacheClip, CapCut, Spotify şarkı önbelleği, uygulama önbellekleri, günlükler, iPhone güncelleme dosyaları ve yedekleri. |
+| **Yapay zekâ modelleri** | LM Studio modelleri tek tek, Ollama modelleri adlarıyla, Ollama ara belleği ve Hugging Face. Hepsi “Göz at” etiketli: hangisini kaldıracağına sen karar verirsin. |
 | **Projeler** | Kod klasöründeki her proje için git dalı, kaydedilmemiş değişiklikler, gönderilmemiş commit'ler, geride kalan commit'ler, son çalışma zamanı ve yeniden oluşturulabilir klasörlerin boyutu. VS Code, Terminal, Finder ve GitHub'a tek tık. |
 | **Çalışan sunucular** | Dinlemedeki portlar projelerle eşleşir: `:3000 portfolyo-sitesi · next`. Tarayıcıda aç ya da durdur. Ağa açık sunucular işaretlenir; yapay zekâ ajanları ve sistem servisleri asla durdurulmaz. |
 | **Büyük dosyalar** | Spotlight ile ev klasöründeki büyük videoları, PSD'leri, arşivleri ve disk görüntülerini saniyeler içinde listeler. Hızlı Bakış, Finder'da göster, Çöp Kutusu'na taşı. |
-| **Menü çubuğu** | Boş alan (ya da doluluk yüzdesi) her zaman görünür. Tıklayınca güvenle açılabilecek alan ve çalışan sunucular. |
+| **Menü çubuğu** | Boş alan (ya da doluluk yüzdesi) her zaman görünür. Tıklayınca güvenle açılabilecek alan ve çalışan sunucular. Disk dolmak üzereyken bildirim gönderir. |
 
 <table>
   <tr>
@@ -76,7 +77,7 @@ git clone https://github.com/OzdmrYsn/ferah.git
 cd ferah
 ./scripts/build-app.sh --install   # ~/Applications/Ferah.app
 ./scripts/build-app.sh --dmg       # build/Ferah.dmg
-swift test                         # 22 test
+swift test                         # 28 test
 ```
 
 ### Komut satırı
@@ -107,7 +108,7 @@ docs/                  Web sitesi (GitHub Pages)
 
 ## English
 
-**Ferah** (Turkish for “airy, spacious”) is a free, open-source macOS menu bar app that finds what is filling your disk: developer caches (npm, pip, Homebrew, Xcode, Playwright…), creative-app caches (Premiere, After Effects, DaVinci Resolve), `node_modules` and `.venv` folders of projects you haven't touched in a month, and large forgotten files. It also shows the git status of all your projects and which dev servers are listening on which ports.
+**Ferah** (Turkish for “airy, spacious”) is a free, open-source macOS menu bar app that finds what is filling your disk: developer caches (npm, pip, Homebrew, Xcode, Playwright…), creative-app caches (Premiere, After Effects, DaVinci Resolve), local AI models (LM Studio, Ollama, Hugging Face), `node_modules` and `.venv` folders of projects you haven't touched in a month, and large forgotten files. It also shows the git status of all your projects and which dev servers are listening on which ports.
 
 Nothing is deleted permanently: everything goes to the Trash. Ferah makes no network requests. The interface is in Turkish. Requires macOS 14 or later; universal binary.
 
