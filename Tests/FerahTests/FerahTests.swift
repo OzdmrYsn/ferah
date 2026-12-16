@@ -309,3 +309,48 @@ struct DiskTests {
     #expect(!policy.evaluate(.tight, state: &state))
     #expect(!policy.evaluate(.comfortable, state: &state))
 }
+
+// MARK: Yapay zekâ modelleri
+
+@Test func wildcardRulePathsExpandToSubfolders() throws {
+    let home = FileManager.default.temporaryDirectory.appendingPathComponent("ferah-wild-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: home) }
+    let models = home.appendingPathComponent(".lmstudio/models")
+    try FileManager.default.createDirectory(at: models.appendingPathComponent("yayinci-a/model-1"), withIntermediateDirectories: true)
+    try FileManager.default.createDirectory(at: models.appendingPathComponent("yayinci-b"), withIntermediateDirectories: true)
+    try FileManager.default.createDirectory(at: models.appendingPathComponent(".gizli"), withIntermediateDirectories: true)
+    try Data("x".utf8).write(to: models.appendingPathComponent("not.txt"))
+    let rule = CleanupRule(id: "t", title: "t", detail: "", category: .ai, safety: .review, paths: ["~/.lmstudio/models/*"], itemizeChildren: true)
+    #expect(rule.urls(home: home).map(\.lastPathComponent) == ["yayinci-a", "yayinci-b"])
+}
+
+@Test func lmStudioModelsAreListedOneByOne() throws {
+    let home = FileManager.default.temporaryDirectory.appendingPathComponent("ferah-lms-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: home) }
+    let publisher = home.appendingPathComponent(".lmstudio/models/topluluk")
+    for name in ["kucuk-model", "buyuk-model"] {
+        let folder = publisher.appendingPathComponent(name)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data(count: name == "buyuk-model" ? 3_000_000 : 1_500_000).write(to: folder.appendingPathComponent("model.gguf"))
+    }
+    let scanner = CleanupScanner(home: home, projectRoots: [])
+    let rule = try #require(CleanupCatalog.rules.first { $0.id == "lmstudio-models" })
+    let item = try #require(scanner.scanRule(rule))
+    #expect(item.category == .ai)
+    #expect(item.safety == .review)
+    #expect(item.entries.map(\.url.lastPathComponent) == ["buyuk-model", "kucuk-model"])
+}
+
+@Test func ollamaModelNamesComeFromManifests() throws {
+    let models = FileManager.default.temporaryDirectory.appendingPathComponent("ferah-ollama-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: models) }
+    let library = models.appendingPathComponent("manifests/registry.ollama.ai/library")
+    for (name, tag) in [("qwen3.5", "9b"), ("nomic-embed-text", "latest")] {
+        try FileManager.default.createDirectory(at: library.appendingPathComponent(name), withIntermediateDirectories: true)
+        try Data("{}".utf8).write(to: library.appendingPathComponent(name).appendingPathComponent(tag))
+    }
+    let user = models.appendingPathComponent("manifests/registry.ollama.ai/ali/ozel-model")
+    try FileManager.default.createDirectory(at: user, withIntermediateDirectories: true)
+    try Data("{}".utf8).write(to: user.appendingPathComponent("latest"))
+    #expect(OllamaLibrary.modelNames(in: models) == ["ali/ozel-model", "nomic-embed-text", "qwen3.5:9b"])
+}

@@ -71,6 +71,10 @@ public struct CleanupScanner: Sendable {
         }
         guard entries.reduce(0, { $0 + $1.bytes }) >= 1_000_000 else { return nil }
         guard !entries.isEmpty else { return nil }
+        if rule.id == "ollama-models", let folder = entries.first?.url {
+            let names = OllamaLibrary.modelNames(in: folder)
+            if !names.isEmpty { entries[0].label = names.joined(separator: ", ") }
+        }
         return CleanupItem(
             id: rule.id,
             title: rule.title,

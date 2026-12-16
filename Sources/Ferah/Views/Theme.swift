@@ -24,6 +24,7 @@ enum Theme {
         switch category {
         case .developer: Color(red: 0.36, green: 0.42, blue: 0.95)
         case .creative: Color(red: 0.93, green: 0.36, blue: 0.53)
+        case .ai: Color(red: 0.30, green: 0.70, blue: 0.36)
         case .projects: Color(red: 0.98, green: 0.62, blue: 0.20)
         case .apps: Color(red: 0.13, green: 0.66, blue: 0.85)
         case .downloads: Color(red: 0.55, green: 0.42, blue: 0.90)

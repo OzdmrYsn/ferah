@@ -1,7 +1,7 @@
 import Foundation
 
 public enum CleanupCategory: String, CaseIterable, Sendable, Identifiable, Codable {
-    case developer, creative, projects, apps, downloads, system
+    case developer, creative, ai, projects, apps, downloads, system
 
     public var id: String { rawValue }
 
@@ -9,6 +9,7 @@ public enum CleanupCategory: String, CaseIterable, Sendable, Identifiable, Codab
         switch self {
         case .developer: "Geliştirici araçları"
         case .creative: "Video ve tasarım"
+        case .ai: "Yapay zekâ modelleri"
         case .projects: "Proje klasörleri"
         case .apps: "Uygulama önbellekleri"
         case .downloads: "İndirilenler"
@@ -20,6 +21,7 @@ public enum CleanupCategory: String, CaseIterable, Sendable, Identifiable, Codab
         switch self {
         case .developer: "hammer"
         case .creative: "film.stack"
+        case .ai: "brain"
         case .projects: "shippingbox"
         case .apps: "square.stack.3d.up"
         case .downloads: "arrow.down.circle"
@@ -31,6 +33,7 @@ public enum CleanupCategory: String, CaseIterable, Sendable, Identifiable, Codab
         switch self {
         case .developer: "npm, pip, Homebrew, Xcode ve tarayıcı test motorlarının önbellekleri"
         case .creative: "Premiere, After Effects ve DaVinci Resolve'un yeniden oluşturduğu dosyalar"
+        case .ai: "LM Studio, Ollama ve Hugging Face'in indirdiği yerel modeller"
         case .projects: "node_modules, .venv ve derleme çıktıları: bir komutla geri gelir"
         case .apps: "Uygulamaların geçici dosyaları. Uygulama gerektiğinde yeniden oluşturur"
         case .downloads: "Kurulumu bitmiş disk görüntüleri ve uzun süredir açılmamış dosyalar"
@@ -81,8 +84,17 @@ public struct CleanupRule: Sendable, Identifiable {
         self.itemizeChildren = itemizeChildren
     }
 
+    /// Yolların gerçek konumları. "/*" ile biten bir yol, o klasörün (gizli olmayan)
+    /// alt klasörlerine genişletilir: "~/.lmstudio/models/*" her yayıncı klasörünü verir.
     public func urls(home: URL) -> [URL] {
-        paths.map { CleanupRule.expand($0, home: home) }
+        paths.flatMap { path -> [URL] in
+            guard path.hasSuffix("/*") else { return [CleanupRule.expand(path, home: home)] }
+            let parent = CleanupRule.expand(String(path.dropLast(2)), home: home)
+            let children = (try? FileManager.default.contentsOfDirectory(at: parent, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles])) ?? []
+            return children
+                .filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true }
+                .sorted { $0.path < $1.path }
+        }
     }
 
     public static func expand(_ path: String, home: URL) -> URL {

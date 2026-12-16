@@ -2,7 +2,7 @@ import Foundation
 
 /// Ferah'ın tanıdığı, içeriği bilinen temizlik hedefleri.
 public enum CleanupCatalog {
-    public static let rules: [CleanupRule] = developer + creative + system
+    public static let rules: [CleanupRule] = developer + creative + apps + system
 
     // MARK: Geliştirici
 
@@ -99,8 +99,31 @@ public enum CleanupCatalog {
         CleanupRule(
             id: "huggingface", title: "Hugging Face modelleri",
             detail: "Python kütüphanelerinin indirdiği yapay zekâ modelleri. Silinirse ilk kullanımda yeniden indirilir; büyük olabilir.",
-            category: .developer, safety: .review,
-            paths: ["~/.cache/huggingface"]),
+            category: .ai, safety: .review,
+            paths: ["~/.cache/huggingface"],
+            restore: "Modeli kullanan kod ilk çalıştığında yeniden indirir."),
+        CleanupRule(
+            id: "lmstudio-models", title: "LM Studio modelleri",
+            detail: "LM Studio'ya indirdiğin yerel dil modelleri. Kullanmadıklarını tek tek kaldırabilirsin.",
+            category: .ai, safety: .review,
+            paths: ["~/.lmstudio/models/*"],
+            bundlePrefixes: ["ai.elementlabs.lmstudio"],
+            restore: "LM Studio'nun Keşfet sekmesinden yeniden indirilebilir.",
+            itemizeChildren: true),
+        CleanupRule(
+            id: "ollama-models", title: "Ollama modelleri",
+            detail: "Ollama'nın indirdiği tüm yerel modeller. Ollama modelleri tek bir klasörde paylaşımlı tuttuğu için hepsi birlikte taşınır.",
+            category: .ai, safety: .review,
+            paths: ["~/.ollama/models"],
+            bundlePrefixes: ["com.electron.ollama", "ai.ollama"],
+            restore: "ollama pull <model> ile yeniden indirilir."),
+        CleanupRule(
+            id: "ollama-cache", title: "Ollama ara belleği",
+            detail: "Ollama'nın modeller çalışırken tuttuğu ara bellek (KV önbelleği). Modellerin ~/.ollama içinde durur ve etkilenmez.",
+            category: .ai, safety: .review,
+            paths: ["~/Library/Caches/ollama"],
+            bundlePrefixes: ["com.electron.ollama", "ai.ollama"],
+            restore: "Ollama modelleri çalıştırdıkça yeniden oluşturur."),
         CleanupRule(
             id: "vscode", title: "VS Code önbellekleri",
             detail: "Visual Studio Code'un önbelleğe aldığı eklenti paketleri ve derlenmiş kodu.",
@@ -164,6 +187,18 @@ public enum CleanupCatalog {
             restore: "CapCut gerektiğinde yeniden indirir."),
     ]
 
+    // MARK: Uygulamalar
+
+    static let apps: [CleanupRule] = [
+        CleanupRule(
+            id: "spotify-storage", title: "Spotify şarkı önbelleği",
+            detail: "Spotify'ın çaldığın şarkılar için tuttuğu yerel kopyalar; çevrimdışı indirmeler de buradadır.",
+            category: .apps, safety: .review,
+            paths: ["~/Library/Application Support/Spotify/PersistentCache"],
+            bundlePrefixes: ["com.spotify.client"],
+            restore: "Spotify şarkıları çaldıkça yeniden indirir; çevrimdışı listeleri yeniden indirmen gerekir."),
+    ]
+
     // MARK: Sistem
 
     static let system: [CleanupRule] = [
@@ -220,7 +255,6 @@ public enum CleanupCatalog {
     static let knownCacheNames: [String: (title: String, detail: String?, safety: Safety)] = [
         "Google": ("Google Chrome", "Chrome'un web sayfası önbelleği. Oturumların ve geçmişin etkilenmez.", .safe),
         "com.spotify.client": ("Spotify", "Spotify'ın şarkı önbelleği. Çevrimdışı indirdiğin şarkılar da burada olabilir; silinirse yeniden indirilir.", .review),
-        "ollama": ("Ollama", "Ollama'nın model çalışırken tuttuğu ara bellek (KV önbelleği). Modellerin ~/.ollama içinde durur ve etkilenmez.", .review),
         "Adobe": ("Adobe", "Adobe uygulamalarının yazı tipi, renk ve karşılama ekranı önbellekleri.", .safe),
         "com.microsoft.VSCode.ShipIt": ("VS Code güncellemeleri", "VS Code'un kurulumu bitmiş güncelleme paketleri.", .safe),
         "com.openai.chat": ("ChatGPT", nil, .safe),
