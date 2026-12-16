@@ -56,7 +56,7 @@ Geliştirici ve içerik üreticisi Mac'leri hızla dolar: npm önbelleği, Xcode
 
 ## Güvenlik
 
-- **Hiçbir şey kalıcı silinmez.** Seçtiklerin Çöp Kutusu'na gider; Çöp Kutusu'nu boşaltana kadar Finder'dan geri alırsın.
+- **Hiçbir şey kalıcı silinmez.** Seçtiklerin Çöp Kutusu'na gider. Vazgeçersen **Geri al** düğmesi her şeyi eski yerine koyar; Finder'dan da geri alabilirsin.
 - **Güvenli / Göz at.** “Güvenli” etiketliler kendiliğinden yeniden oluşur ve varsayılan olarak seçili gelir. İndirilenler, modeller ve yedekler “Göz at” etiketlidir; sen seçersin.
 - **Korunan konumlar.** Ev klasörü dışı, Belgeler, Masaüstü, Library'nin kendisi, anahtar zinciri, `.ssh` gibi yollar kodda kilitlidir (`Trash.isAllowed`) ve testlerle denetlenir.
 - **Açık uygulama uyarısı.** Önbelleğini kullanan uygulama açıksa (ör. Premiere, Xcode) uyarır ve o satırı otomatik seçmez.
@@ -77,7 +77,7 @@ git clone https://github.com/OzdmrYsn/ferah.git
 cd ferah
 ./scripts/build-app.sh --install   # ~/Applications/Ferah.app
 ./scripts/build-app.sh --dmg       # build/Ferah.dmg
-swift test                         # 28 test
+swift test                         # 30 test
 ```
 
 ### Komut satırı
