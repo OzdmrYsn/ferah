@@ -1,0 +1,45 @@
+# Sürüm notları
+
+Ferah'taki önemli değişiklikler. İndirmeler: [Sürümler](https://github.com/OzdmrYsn/ferah/releases).
+
+## Yayımlanmadı
+
+- Menü çubuğundaki "Çöp Kutusu'nda bekliyor" satırında "Geri al" düğmesi.
+- Disk haritasında boş öğeler (0 bayt) sade gösterilir.
+
+## 1.3.0 · 16 Aralık 2026
+
+**Güvenlik**
+- Mail, Mesajlar, diğer uygulamaların verileri, iCloud ve Google Drive klasörleri (CloudStorage), Tercihler ve Fotoğraflar arşivi hiçbir koşulda Çöp Kutusu'na taşınamaz.
+- `package.json` olmayan `node_modules` ve bağımlılık listesi olmayan `.venv` önerilmez (yeniden kurulamazlar).
+- `build/` ve `out/` yalnızca git onları yok sayıyorsa derleme çıktısı sayılır.
+- Kategori filtresi açıkken yalnızca görünen seçimler taşınır.
+
+**Geri alma**
+- Art arda yapılan temizlikler tek "Geri al" altında birleşir.
+- Çöp Kutusu boşaltılıp aynı adla başka bir şey atılmışsa ona dokunulmaz.
+- Kısmen geri alınırsa bunu söyler.
+
+**Disk haritası**
+- Bütün öğeler anında "ölçülüyor" olarak görünür; arayüz büyük klasörlerde akıcı kalır.
+
+**Düzeltmeler**
+- Büyük/küçük harf duyarsız disklerde projeler iki kez sayılıyordu.
+- Tarama sürerken taşınan öğeler sonuçlarla birlikte geri gelmez.
+
+## 1.2.0 · 16 Aralık 2026
+
+- **Disk haritası:** ev klasöründen başlayıp en büyük klasörlere inerek yerin nereye gittiğini gör. Klasörler paralel ölçülür; gizli klasörler dahil; macOS korumalı klasörler okunmaz.
+- Terminalden: `Ferah --map ~/Movies`.
+
+## 1.1.0 · 16 Aralık 2026
+
+- **Geri al:** temizlikten sonra tek tıkla her şeyi eski yerine döndür.
+- **Yapay zekâ modelleri** kategorisi: LM Studio, Ollama ve Hugging Face.
+- Spotify şarkı önbelleği.
+- Disk dolmak üzereyken bildirim.
+- Ferah ile bugüne kadar temizlenen toplam boyut.
+
+## 1.0.0 · 16 Aralık 2026
+
+İlk sürüm: temizlik (50'yi aşkın bilinen konum), projeler ve git durumu, çalışan geliştirme sunucuları, büyük dosyalar, menü çubuğu, `Ferah --report`.

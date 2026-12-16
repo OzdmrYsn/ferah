@@ -14,6 +14,7 @@
   <a href="https://github.com/OzdmrYsn/ferah/releases/latest/download/Ferah.dmg"><b>Ferah.dmg'yi indir</b></a> ·
   <a href="https://ozdmrysn.github.io/ferah/">Web sitesi</a> ·
   <a href="#kurulum">Kurulum</a> ·
+  <a href="CHANGELOG.md">Sürüm notları</a> ·
   <a href="#english">English</a>
 </p>
 
