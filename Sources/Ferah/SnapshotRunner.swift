@@ -61,6 +61,11 @@ enum SnapshotRunner {
                 let onboarding = OnboardingView().environment(model).tint(Theme.accent)
                     .background(Color(nsColor: .windowBackgroundColor))
                 capture(panel: onboarding, appearance: appearance, to: outputFolder.appendingPathComponent("onboarding\(suffix).png"))
+                let growth = GrowthCard().environment(model).tint(Theme.accent)
+                    .frame(width: 640)
+                    .padding(20)
+                    .background(Color(nsColor: .windowBackgroundColor))
+                capture(panel: growth, appearance: appearance, to: outputFolder.appendingPathComponent("growth\(suffix).png"))
                 if demo && !dark {
                     capture(panel: OGCard(), appearance: NSAppearance(named: .aqua), to: outputFolder.appendingPathComponent("og.png"))
                 }

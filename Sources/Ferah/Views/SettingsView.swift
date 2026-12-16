@@ -13,13 +13,14 @@ struct SettingsView: View {
             AboutSettings()
                 .tabItem { Label("Hakkında", systemImage: "info.circle") }
         }
-        .frame(width: 520, height: 380)
+        .frame(width: 520, height: 440)
     }
 }
 
 private struct GeneralSettings: View {
     @Environment(AppModel.self) private var model
     @State private var launchAtLogin = false
+    @State private var confirmClear = false
 
     var body: some View {
         Form {
@@ -58,6 +59,22 @@ private struct GeneralSettings: View {
             Text("Değişiklikler bir sonraki taramada geçerli olur.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Boyut geçmişi")
+                    Text("“Ne büyüdü?” için 35 gün saklanır, yalnızca bu Mac'te.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button("Geçmişi sil…") { confirmClear = true }
+            }
+            .confirmationDialog("Boyut geçmişi silinsin mi?", isPresented: $confirmClear) {
+                Button("Geçmişi Sil", role: .destructive) { model.clearHistory() }
+            } message: {
+                Text("“Ne büyüdü?” kartı sıfırdan başlar.")
+            }
         }
         .formStyle(.grouped)
     }

@@ -12,6 +12,7 @@ struct OverviewView: View {
                 }
                 HeroCard()
                 CategoryBreakdown()
+                GrowthCard()
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], spacing: 14) {
                     ProjectsTile()
                     ServersTile()

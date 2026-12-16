@@ -58,6 +58,9 @@ final class LowSpaceNotifier: NSObject, UNUserNotificationCenterDelegate {
         } else {
             content.body = "Yalnızca \(Format.bytes(available)) boş alan kaldı. Neyin güvenle silinebileceğine bakmak için tıkla."
         }
+        if let days = AppModel.shared.history.daysUntilFull(available: available, now: Date()), days <= 30 {
+            content.body += " Bu hızla yaklaşık \(days) günde dolacak."
+        }
         content.sound = .default
         let request = UNNotificationRequest(identifier: "ferah.low-space", content: content, trigger: nil)
         let center = UNUserNotificationCenter.current()

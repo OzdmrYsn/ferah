@@ -38,6 +38,7 @@ struct MenuBarView: View {
                     }
                     ProgressView(value: disk.usedFraction)
                         .tint(Theme.color(for: disk.level))
+                    GrowthLine()
                 }
             }
 
