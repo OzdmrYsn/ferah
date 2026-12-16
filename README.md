@@ -87,7 +87,7 @@ git clone https://github.com/OzdmrYsn/ferah.git
 cd ferah
 ./scripts/build-app.sh --install   # ~/Applications/Ferah.app
 ./scripts/build-app.sh --dmg       # build/Ferah.dmg
-swift test                         # 50 test
+swift test                         # 58 test
 ```
 
 ### Komut satırı

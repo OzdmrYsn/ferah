@@ -11,17 +11,20 @@ public struct FolderEntry: Sendable, Identifiable, Hashable {
     public var isProtected: Bool = false
     /// Henüz ölçülmedi (liste ölçüm sürerken önceden doldurulur).
     public var isPending: Bool = false
+    /// Okuma yarım kaldı (ör. takılan iCloud): boyut eksik olabilir, geçmişe yazılmaz.
+    public var isIncomplete: Bool = false
 
     public var id: String { url.path }
     public var name: String { url.lastPathComponent }
 
-    public init(url: URL, bytes: Int64, isFolder: Bool, files: Int = 0, isProtected: Bool = false, isPending: Bool = false) {
+    public init(url: URL, bytes: Int64, isFolder: Bool, files: Int = 0, isProtected: Bool = false, isPending: Bool = false, isIncomplete: Bool = false) {
         self.url = url
         self.bytes = bytes
         self.isFolder = isFolder
         self.files = files
         self.isProtected = isProtected
         self.isPending = isPending
+        self.isIncomplete = isIncomplete
     }
 }
 
@@ -76,10 +79,12 @@ public enum FolderMap {
 
     /// Çocukları paralel ölçer; her biri bitince `onEntry` çağrılır. İptal edilirse erken döner.
     /// - Parameter width: aynı anda ölçülecek en fazla öğe (diski boğmamak için).
+    /// - Parameter priority: ölçen alt görevlerin önceliği (günlük arka plan kaydı `.background`).
     @discardableResult
     public static func measure(
         _ folder: URL,
         width: Int = 6,
+        priority: TaskPriority = .utility,
         onEntry: @escaping @Sendable (FolderEntry) async -> Void
     ) async -> [FolderEntry] {
         let all = children(of: folder)
@@ -97,7 +102,7 @@ public enum FolderMap {
                 await onEntry(entry)
             } else if !isDirectoryFast(url) {
                 let summary = SizeCalculator.summary(of: url)
-                let entry = FolderEntry(url: url, bytes: summary.bytes, isFolder: false, files: summary.files)
+                let entry = FolderEntry(url: url, bytes: summary.bytes, isFolder: false, files: summary.files, isIncomplete: !summary.isComplete)
                 results.append(entry)
                 await onEntry(entry)
             } else {
@@ -109,11 +114,12 @@ public enum FolderMap {
             var iterator = urls.makeIterator()
             func addNext() -> Bool {
                 guard let url = iterator.next() else { return false }
-                group.addTask(priority: .utility) {
+                group.addTask(priority: priority) {
                     guard !Task.isCancelled else { return nil }
                     let summary = SizeCalculator.summary(of: url, skipping: skipping, isCancelled: { Task.isCancelled })
                     guard !Task.isCancelled else { return nil }
-                    return FolderEntry(url: url, bytes: summary.bytes, isFolder: isBrowsableFolder(url), files: summary.files)
+                    return FolderEntry(url: url, bytes: summary.bytes, isFolder: isBrowsableFolder(url), files: summary.files,
+                                       isIncomplete: !summary.isComplete)
                 }
                 return true
             }
@@ -137,7 +143,7 @@ public enum FolderMap {
     /// Yanıt vermeyen bir klasör (ör. takılan iCloud Drive) sonucu bekletmez.
     public static func measureWithin(_ folder: URL, seconds: TimeInterval, width: Int = 2) async -> [FolderEntry] {
         await collect(within: seconds) { onEntry in
-            _ = await measure(folder, width: width, onEntry: onEntry)
+            _ = await measure(folder, width: width, priority: .background, onEntry: onEntry)
         }
     }
 

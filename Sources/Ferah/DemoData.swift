@@ -156,7 +156,7 @@ enum DemoData {
 
         // Ev klasörü ve önbellekler: günde bir
         let folders: [(String, Double, Double)] = [
-            ("Movies", 96.4, 1.0), ("Library", 148.2, 0.4), ("Downloads", 23.1, 0.2),
+            ("Movies", 96.4, 1.0), ("Library", 148.2, 0.6), ("Downloads", 23.1, 0.2),
             ("Documents", 63.8, 0.05), ("Pictures", 18.3, 0.02),
         ]
         for day in stride(from: 30.0, through: 0, by: -1) {
@@ -164,15 +164,18 @@ enum DemoData {
                 FolderEntry(url: home.appendingPathComponent(name), bytes: bytes(final - perDay * day), isFolder: true)
             }, at: at(day))
 
-            func cache(_ id: String, _ title: String, _ category: CleanupCategory, _ size: Double) -> CleanupItem {
+            func cache(_ id: String, _ title: String, _ category: CleanupCategory, _ size: Double, at path: String) -> CleanupItem {
                 CleanupItem(id: id, title: title, detail: "", category: category, safety: .safe,
-                            entries: [CleanupEntry(url: home.appendingPathComponent(".demo/\(id)"), bytes: bytes(size))])
+                            entries: [CleanupEntry(url: home.appendingPathComponent(path), bytes: bytes(size))])
             }
+            // Adobe önbelleği ~/Library içinde: büyümesi ~/Library satırından düşülür
             history.recordCaches([
-                cache("ollama-models", "Ollama modelleri", .ai, day > 4 ? 0.91 : 5.21),
-                cache("adobe-media-cache", "Adobe medya önbelleği", .creative, 6.24 - 0.3 * day),
-                cache("npm", "npm önbelleği", .developer, 10.03 - 0.1 * day),
-                cache("cache:com.spotify.client", "Spotify önbelleği", .apps, 2.91 - 0.05 * day),
+                cache("ollama-models", "Ollama modelleri", .ai, day > 4 ? 0.91 : 5.21, at: ".ollama/models"),
+                cache("adobe-media-cache", "Adobe medya önbelleği", .creative, 6.24 - 0.3 * day,
+                      at: "Library/Application Support/Adobe/Common/Media Cache Files"),
+                cache("npm", "npm önbelleği", .developer, 10.03 - 0.1 * day, at: ".npm/_cacache"),
+                cache("cache:com.spotify.client", "Spotify önbelleği", .apps, 2.91 - 0.05 * day,
+                      at: "Library/Caches/com.spotify.client"),
             ], at: at(day))
         }
         return history

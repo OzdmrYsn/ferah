@@ -33,8 +33,11 @@ public struct SizeChange: Sendable, Equatable, Identifiable {
     public var path: String?
     public var from: Int64
     public var to: Int64
+    /// Klasörün içindeki, listede ayrıca görünen önbelleklerin büyümesi: iki kez sayılmasın
+    /// diye klasörün artışından düşülür.
+    public var explained: Int64 = 0
 
-    public var delta: Int64 { to - from }
+    public var delta: Int64 { to - from - explained }
 }
 
 /// "Ne büyüdü?" için boyut geçmişi: diskin kullanılan alanı (saatte bir örnek) ve
@@ -51,6 +54,10 @@ public struct SizeHistory: Codable, Sendable, Equatable {
     /// Günlük artış bundan azsa dolma tahmini yapılmaz.
     public static let minimumDailyGrowth: Double = 200_000_000
     public static let maximumForecastDays = 365
+    /// Önbellekler ve ev klasörü bu kadar sürede bir yeniden kaydedilir ("günde bir").
+    public static let recordInterval: TimeInterval = 20 * 3600
+    /// Bundan daha ileri tarihli örnekler saat yanlışken alınmıştır; budanır.
+    static let futureTolerance: TimeInterval = 3600
     /// Konum değil aday listesi oldukları için izlenmeyen kategoriler.
     static let untrackedCategories: Set<CleanupCategory> = [.projects, .downloads]
 
@@ -58,8 +65,17 @@ public struct SizeHistory: Codable, Sendable, Equatable {
     public var items: [String: TrackedSize] = [:]
     /// Ev klasörünün en son kaydedildiği an (günlük ölçümün zamanı geldi mi?).
     public var lastFolderRecord: Date?
+    /// Önbelleklerin en son kaydedildiği an.
+    public var lastCacheRecord: Date?
 
     public init() {}
+
+    /// Son kayıttan bu yana günlük kaydın zamanı geldi mi? Hiç kayıt yoksa ya da son kayıt
+    /// ileri bir tarihteyse (saat geri alınmış) evet.
+    public static func isDue(since last: Date?, now: Date) -> Bool {
+        guard let last else { return true }
+        return now.timeIntervalSince(last) >= recordInterval || last > now.addingTimeInterval(futureTolerance)
+    }
 
     // MARK: Kayıt
 
@@ -72,12 +88,17 @@ public struct SizeHistory: Codable, Sendable, Equatable {
 
     /// Bir taramanın bulduğu önbellekleri kaydeder. Önceden izlenip bu taramada çıkmayan
     /// önbellek 0 olarak yazılır (temizlenmiştir).
-    public mutating func recordCaches(_ caches: [CleanupItem], at date: Date) {
+    /// - Parameter createdAt: bir yolun oluşturulma tarihi. Son kayıttan sonra oluşmuş yeni bir
+    ///   önbellek o kayıtta 0'mış gibi yazılır: yeni kurulan 20 GB'lık model de büyüme sayılır.
+    public mutating func recordCaches(_ caches: [CleanupItem], at date: Date, createdAt: (String) -> Date? = { _ in nil }) {
+        let previousRecord = lastCacheRecord
         var seen: Set<String> = []
         for item in caches where !Self.untrackedCategories.contains(item.category) {
             let key = "cache:" + item.id
             seen.insert(key)
-            track(key, title: item.title, kind: .cache(item.category), path: nil, bytes: item.bytes, at: date)
+            let path = Self.trackedPath(for: item)
+            track(key, title: item.title, kind: .cache(item.category), path: path, bytes: item.bytes, at: date,
+                  newSince: previousRecord, createdAt: path.flatMap(createdAt))
         }
         let previous = items
         for (key, tracked) in previous where key.hasPrefix("cache:") && !seen.contains(key) {
@@ -85,25 +106,34 @@ public struct SizeHistory: Codable, Sendable, Equatable {
             guard tracked.samples.last?.bytes != 0 else { continue }
             track(key, title: tracked.title, kind: tracked.kind, path: tracked.path, bytes: 0, at: date)
         }
+        lastCacheRecord = date
     }
 
-    /// Ölçülen klasörleri kaydeder. Ölçülemeyenler (bekleyen, korumalı) yazılmaz; listede
-    /// olmayan klasörlere dokunulmaz, sahte bir küçülme görünmesin.
-    public mutating func recordFolders(_ entries: [FolderEntry], at date: Date) {
-        for entry in entries where !entry.isPending && !entry.isProtected {
-            track("folder:" + entry.url.path, title: entry.name, kind: .folder, path: entry.url.path, bytes: entry.bytes, at: date)
+    /// Ölçülen klasörleri kaydeder. Ölçülemeyenler (bekleyen, korumalı, yarım kalan) yazılmaz;
+    /// listede olmayan klasörlere dokunulmaz, sahte bir küçülme ya da büyüme görünmesin.
+    public mutating func recordFolders(_ entries: [FolderEntry], at date: Date, createdAt: (String) -> Date? = { _ in nil }) {
+        let previousRecord = lastFolderRecord
+        for entry in entries where !entry.isPending && !entry.isProtected && !entry.isIncomplete {
+            let path = entry.url.path
+            track("folder:" + path, title: entry.name, kind: .folder, path: path, bytes: entry.bytes, at: date,
+                  newSince: previousRecord, createdAt: createdAt(path))
         }
         lastFolderRecord = date
     }
 
-    /// Saklama süresinden eski örnekleri ve örneği kalmayan konumları atar.
+    /// Saklama süresinden eski örnekleri ve örneği kalmayan konumları atar. Saat yanlışken
+    /// alınmış ileri tarihli örnekler de atılır; yoksa sonraki bütün kayıtları engellerler.
     public mutating func prune(now: Date) {
         let cutoff = now.addingTimeInterval(-Self.retention)
-        disk.removeAll { $0.date < cutoff }
+        let future = now.addingTimeInterval(Self.futureTolerance)
+        let outside: (SizeSample) -> Bool = { $0.date < cutoff || $0.date > future }
+        disk.removeAll(where: outside)
         for key in Array(items.keys) {
-            items[key]?.samples.removeAll { $0.date < cutoff }
+            items[key]?.samples.removeAll(where: outside)
             if items[key]?.samples.isEmpty == true { items[key] = nil }
         }
+        if let last = lastFolderRecord, last > future { lastFolderRecord = nil }
+        if let last = lastCacheRecord, last > future { lastCacheRecord = nil }
     }
 
     // MARK: Karşılaştırma
@@ -113,14 +143,26 @@ public struct SizeHistory: Codable, Sendable, Equatable {
         Self.change(in: disk, days: days, now: now).map { $0.to - $0.from }
     }
 
-    /// Son `days` günde en çok büyüyen konumlar, büyükten küçüğe.
+    /// Son `days` günde en çok büyüyen konumlar, büyükten küçüğe. Bir klasörün içindeki
+    /// önbelleklerin büyümesi klasörün artışından düşülür; geriye kalan azsa klasör gösterilmez.
     public func topGrowth(days: Int, limit: Int, now: Date) -> [SizeChange] {
-        let changes = items.compactMap { key, tracked -> SizeChange? in
-            guard let change = Self.change(in: tracked.samples, days: days, now: now),
-                  change.to - change.from >= Self.minimumGrowth else { return nil }
+        var changes = items.compactMap { key, tracked -> SizeChange? in
+            guard let change = Self.change(in: tracked.samples, days: days, now: now) else { return nil }
             return SizeChange(id: key, title: tracked.title, kind: tracked.kind, path: tracked.path, from: change.from, to: change.to)
         }
-        let sorted = changes.sorted { $0.delta != $1.delta ? $0.delta > $1.delta : $0.id < $1.id }
+        let cacheGrowth: [(path: String, bytes: Int64)] = changes.compactMap { change in
+            guard change.kind != .folder, change.delta > 0, let path = change.path else { return nil }
+            return (path, change.delta)
+        }
+        for index in changes.indices where changes[index].kind == .folder {
+            guard let folder = changes[index].path else { continue }
+            changes[index].explained = cacheGrowth
+                .filter { $0.path == folder || $0.path.hasPrefix(folder + "/") }
+                .reduce(0) { $0 + $1.bytes }
+        }
+        let sorted = changes
+            .filter { $0.delta >= Self.minimumGrowth }
+            .sorted { $0.delta != $1.delta ? $0.delta > $1.delta : $0.id < $1.id }
         return Array(sorted.prefix(limit))
     }
 
@@ -155,11 +197,35 @@ public struct SizeHistory: Codable, Sendable, Equatable {
 
     // MARK: Yardımcılar
 
-    private mutating func track(_ key: String, title: String, kind: TrackedKind, path: String?, bytes: Int64, at date: Date) {
+    /// - Parameters:
+    ///   - newSince: önceki kaydın zamanı. Konum yeniyse ve ondan sonra oluşturulmuşsa
+    ///     (`createdAt`), o zamana 0'lık bir başlangıç örneği eklenir.
+    private mutating func track(_ key: String, title: String, kind: TrackedKind, path: String?, bytes: Int64, at date: Date,
+                                newSince previousRecord: Date? = nil, createdAt: Date? = nil) {
         var tracked = items[key] ?? TrackedSize(title: title, kind: kind, path: path, samples: [])
+        if tracked.samples.isEmpty, let previousRecord, let createdAt, previousRecord < date, createdAt > previousRecord {
+            tracked.samples.append(SizeSample(date: previousRecord, bytes: 0))
+        }
         tracked.title = title
+        if let path { tracked.path = path }
         _ = Self.record(SizeSample(date: date, bytes: bytes), into: &tracked.samples, sameAs: .day)
         items[key] = tracked
+    }
+
+    /// Bir önbelleğin geçmişteki yolu: girdilerinin ortak üst klasörü.
+    public static func trackedPath(for item: CleanupItem) -> String? {
+        commonAncestor(item.entries.map { $0.url.path })
+    }
+
+    /// Yolların ortak üst klasörü ("/a/b/c" ve "/a/b/d" → "/a/b").
+    static func commonAncestor(_ paths: [String]) -> String? {
+        guard var common = paths.first.map({ URL(fileURLWithPath: $0).standardizedFileURL.pathComponents }) else { return nil }
+        for path in paths.dropFirst() {
+            let components = URL(fileURLWithPath: path).standardizedFileURL.pathComponents
+            common = Array(zip(common, components).prefix { $0 == $1 }.map(\.0))
+        }
+        guard !common.isEmpty else { return nil }
+        return NSString.path(withComponents: common)
     }
 
     /// Örneği ekler; aynı saat/gün içindeyse sonuncunun üstüne yazar, daha eskiyse yok sayar.

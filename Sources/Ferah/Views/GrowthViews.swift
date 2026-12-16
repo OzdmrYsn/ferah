@@ -101,7 +101,7 @@ private struct GrowthRow: View {
                 Text(Growth.name(change))
                     .lineLimit(1)
                 Spacer()
-                Text("\(Format.bytes(change.from)) → \(Format.bytes(change.to))")
+                Text("\(Format.bytes(change.from)) → \(Format.bytes(change.to))" + (change.explained > 0 ? " · önbellekler hariç" : ""))
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
                 Text("+" + Format.bytes(change.delta))
@@ -117,7 +117,13 @@ private struct GrowthRow: View {
         }
         .buttonStyle(.plain)
         .hoverHighlight()
-        .help(change.kind == .folder ? "Disk haritasında aç" : "Temizlik'te göster")
+        .help(help)
+    }
+
+    private var help: String {
+        guard change.kind == .folder else { return "Temizlik'te göster" }
+        guard change.explained > 0 else { return "Disk haritasında aç" }
+        return "İçindeki önbelleklerin \(Format.bytes(change.explained)) büyümesi ayrıca listelendi, burada düşüldü. Disk haritasında aç"
     }
 
     private var color: Color {

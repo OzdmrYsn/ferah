@@ -73,6 +73,9 @@ final class AppModel {
     // MARK: Ne büyüdü?
     var history = SizeHistory()
     @ObservationIgnored var isRecordingHome = false
+    @ObservationIgnored var isRecordingCaches = false
+    /// Süren taramanın başladığı an: takılan bir tarama günlük kaydı sonsuza dek bekletmesin.
+    @ObservationIgnored var scanStartedAt: Date?
 
     // MARK: Ayarlar
     var settings = Preferences()
@@ -182,6 +185,7 @@ final class AppModel {
             if history.recordDisk(used: disk.used, at: Date()) { saveHistory() }
             LowSpaceNotifier.shared.check(disk, reclaimable: lastScan == nil ? nil : safeReclaimable)
         }
+        recordDailyIfDue()
         Task.detached(priority: .utility) {
             let trash = Trash.size()
             await MainActor.run { AppModel.shared.trashBytes = trash }
@@ -195,6 +199,7 @@ final class AppModel {
     func scan() {
         guard !isScanning, !demoMode else { return }
         isScanning = true
+        scanStartedAt = Date()
         // Proje öğeleri proje listesinden gelir; onları koru, gerisini yeniden tara
         cleanupItems.removeAll { $0.category != .projects }
         refreshRunningApps()
@@ -215,10 +220,8 @@ final class AppModel {
                 let model = AppModel.shared
                 model.isScanning = false
                 model.lastScan = Date()
-                model.history.recordCaches(model.cleanupItems, at: Date())
-                model.saveHistory()
-                model.recordHomeIfDue()
-                model.refreshDisk()
+                model.recordCaches(model.cleanupItems)
+                model.refreshDisk()  // günlük ev klasörü kaydı da buradan başlar
                 // Var olmayan seçimleri temizle
                 let valid = Set(model.cleanupItems.flatMap { $0.entries.map(\.id) })
                 if !model.isLoadingProjects { model.selectedPaths.formIntersection(valid) }
@@ -491,8 +494,7 @@ final class AppModel {
                 model.mapCache[key] = cancelled ? nil : entries.filter { FileManager.default.fileExists(atPath: $0.url.path) }
                 // Ev klasörü ölçüldüyse "Ne büyüdü?" için kaydet (günlük arka plan ölçümünü de erteler)
                 if !cancelled, key == FileManager.default.homeDirectoryForCurrentUser.path {
-                    model.history.recordFolders(entries, at: Date())
-                    model.saveHistory()
+                    model.recordFolders(entries)
                 }
             }
         }
