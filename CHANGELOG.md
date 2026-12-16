@@ -5,6 +5,7 @@ Ferah'taki önemli değişiklikler. İndirmeler: [Sürümler](https://github.com
 ## Yayımlanmadı
 
 - Menü çubuğundaki "Çöp Kutusu'nda bekliyor" satırında "Geri al" düğmesi.
+- Tarama menüsünde "Son temizliği geri al" (⌥⌘Z) ve "Çöp Kutusu'nu aç".
 - Disk haritasında boş öğeler (0 bayt) sade gösterilir.
 - İndirilenler'deki "uzun süredir açılmamış" klasörler artık içlerindeki en yeni değişikliğe göre değerlendirilir; içinde çalıştığın bir klasör listeye girmez.
 

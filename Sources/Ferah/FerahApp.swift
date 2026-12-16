@@ -19,6 +19,10 @@ struct FerahApp: App {
             CommandMenu("Tarama") {
                 Button("Yeniden tara") { model.scan(); model.loadProjects(); model.refreshPorts() }
                     .keyboardShortcut("r")
+                Button("Son temizliği geri al") { model.undoLastCleanup() }
+                    .keyboardShortcut("z", modifiers: [.command, .option])
+                    .disabled(model.lastCleanup?.restorable.isEmpty ?? true || model.isRestoring || model.isCleaning)
+                Button("Çöp Kutusu'nu aç") { Actions.openTrash() }
                 Divider()
                 ForEach(Section.allCases) { section in
                     Button(section.title) { model.section = section }
