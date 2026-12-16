@@ -145,7 +145,13 @@ public struct CleanupScanner: Sendable {
             } else if Self.archiveExtensions.contains(ext), let lastTouch, lastTouch < archiveLimit {
                 let bytes = SizeCalculator.size(of: url)
                 if bytes > 0 { archives.append(CleanupEntry(url: url, bytes: bytes, modified: lastTouch)) }
-            } else if let lastTouch, lastTouch < oldLimit {
+            } else if var lastTouch, lastTouch < oldLimit {
+                // Klasörün kendi tarihi içindeki değişiklikleri yansıtmaz: içine de bak
+                if values?.isDirectory == true, values?.isPackage != true,
+                   let inner = ProjectScanner.newestModification(in: url, excluding: [], depth: 3) {
+                    lastTouch = max(lastTouch, inner)
+                    if lastTouch >= oldLimit { continue }
+                }
                 let bytes = SizeCalculator.size(of: url)
                 if bytes >= 1_000_000 { old.append(CleanupEntry(url: url, bytes: bytes, modified: lastTouch)) }
             }

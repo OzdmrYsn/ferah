@@ -518,3 +518,28 @@ actor Counter {
     // APFS varsayılan olarak büyük/küçük harf duyarsızdır: üçü aynı klasör
     #expect(roots.count == 1)
 }
+
+// MARK: İndirilenler
+
+@Test func oldDownloadFoldersLookInside() throws {
+    let home = FileManager.default.temporaryDirectory.appendingPathComponent("ferah-dl-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: home) }
+    let fm = FileManager.default
+    func make(_ path: String, bytes: Int) throws -> URL {
+        let url = home.appendingPathComponent("Downloads/" + path)
+        try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(count: bytes).write(to: url)
+        return url
+    }
+    // İçinde yakın zamanda değişmiş bir dosya olan klasör: eski sayılmaz
+    let recent = try make("aktif/alt/notlar.txt", bytes: 2_000_000)
+    // Bütün içeriği eski olan klasör: eski sayılır
+    _ = try make("eski/video.mov", bytes: 2_000_000)
+
+    var scanner = CleanupScanner(home: home, projectRoots: [])
+    scanner.now = Date().addingTimeInterval(200 * 86_400)
+    try fm.setAttributes([.modificationDate: Date().addingTimeInterval(150 * 86_400)], ofItemAtPath: recent.path)
+
+    let old = scanner.scanDownloads().first { $0.id == "downloads:old" }
+    #expect(old?.entries.map(\.url.lastPathComponent) == ["eski"])
+}

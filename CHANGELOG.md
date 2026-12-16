@@ -6,6 +6,7 @@ Ferah'taki önemli değişiklikler. İndirmeler: [Sürümler](https://github.com
 
 - Menü çubuğundaki "Çöp Kutusu'nda bekliyor" satırında "Geri al" düğmesi.
 - Disk haritasında boş öğeler (0 bayt) sade gösterilir.
+- İndirilenler'deki "uzun süredir açılmamış" klasörler artık içlerindeki en yeni değişikliğe göre değerlendirilir; içinde çalıştığın bir klasör listeye girmez.
 
 ## 1.3.0 · 16 Aralık 2026
 
