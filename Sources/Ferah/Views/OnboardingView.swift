@@ -7,9 +7,9 @@ struct OnboardingView: View {
     @State private var appeared = false
 
     private let features: [(String, String, String, Color)] = [
-        ("sparkles", "Güvenle yer aç", "npm, pip, Xcode, Adobe ve tarayıcı önbelleklerini bulur; neyin kendiliğinden geri geleceğini söyler.", Theme.accent),
+        ("sparkles", "Güvenle yer aç", "npm, Xcode, Adobe önbelleklerini ve yerel yapay zekâ modellerini bulur; neyin kendiliğinden geri geleceğini söyler.", Theme.accent),
         ("shippingbox", "Unutulmuş proje klasörleri", "Aylardır dokunmadığın projelerin node_modules ve .venv klasörlerini tek tıkla Çöp Kutusu'na taşır.", Theme.color(for: .projects)),
-        ("doc.on.doc", "Büyük dosyalar", "Gigabaytlarca yer kaplayan videoları, PSD'leri ve kurulum dosyalarını saniyeler içinde listeler.", Theme.color(for: .downloads)),
+        ("chart.bar.doc.horizontal", "Disk haritası ve büyük dosyalar", "Hangi klasörün ne kadar yer kapladığını gösterir; dev videoları ve PSD'leri saniyeler içinde bulur.", Theme.color(for: .downloads)),
         ("antenna.radiowaves.left.and.right", "Projeler ve sunucular", "Gönderilmemiş git değişikliklerini ve arka planda unutulan geliştirme sunucularını menü çubuğunda gösterir.", Theme.color(for: .apps)),
     ]
 
@@ -65,7 +65,7 @@ struct OnboardingView: View {
             HStack(spacing: 8) {
                 Image(systemName: "lock.shield.fill")
                     .foregroundStyle(Theme.accent)
-                Text("İnternete bağlanmaz. Hiçbir şeyi kalıcı silmez: her şey Çöp Kutusu'na gider.")
+                Text("İnternete bağlanmaz. Hiçbir şeyi kalıcı silmez: her şey Çöp Kutusu'na gider, tek tıkla geri alınır.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
