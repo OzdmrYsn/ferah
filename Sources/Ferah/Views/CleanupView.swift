@@ -8,7 +8,7 @@ struct CleanupView: View {
 
     var body: some View {
         @Bindable var model = model
-        let visible = model.cleanupItems.filter { model.cleanupFilter == nil || $0.category == model.cleanupFilter }
+        let visible = model.visibleCleanupItems
         let categories = CleanupCategory.allCases.filter { category in visible.contains { $0.category == category } }
 
         VStack(spacing: 0) {
@@ -105,7 +105,7 @@ struct CleanupView: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(model.selectedCount == 0 ? "Hiçbir şey seçilmedi" : "\(model.selectedCount) öğe seçildi")
                     .font(.callout.weight(.medium))
-                Text("Seçilenler Çöp Kutusu'na gider, geri alınabilir.")
+                Text(model.cleanupFilter.map { "Yalnızca “\($0.title)” içindeki seçimler taşınır." } ?? "Seçilenler Çöp Kutusu'na gider, geri alınabilir.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

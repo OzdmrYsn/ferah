@@ -396,12 +396,23 @@ struct DiskTests {
     let originalB = base.appendingPathComponent(".npm/_cacache")
     try FileManager.default.createDirectory(at: originalB, withIntermediateDirectories: true)
 
+    // Çöp Kutusu boşaltılmış ve aynı adla başka bir şey atılmış: dokunulmaz
+    let movedC = trash.appendingPathComponent("rapor.pdf")
+    try Data("eski".utf8).write(to: movedC)
+    let staleNumber = Trash.fileNumber(of: movedC)
+    try FileManager.default.removeItem(at: movedC)
+    try Data("yeni".utf8).write(to: movedC)
+    let originalC = base.appendingPathComponent("Belgeler/rapor.pdf")
+
     let result = Trash.restore([
-        Trash.Restorable(original: originalA, inTrash: movedA),
-        Trash.Restorable(original: originalB, inTrash: movedB),
+        Trash.Restorable(original: originalA, inTrash: movedA, bytes: 1_000, fileNumber: Trash.fileNumber(of: movedA)),
+        Trash.Restorable(original: originalB, inTrash: movedB, bytes: 2_000),
+        Trash.Restorable(original: originalC, inTrash: movedC, bytes: 4_000, fileNumber: staleNumber.map { $0 + 1_000_000 }),
     ])
     #expect(result.restored == 1)
-    #expect(result.skipped == 1)
+    #expect(result.skipped == 2)
+    #expect(result.bytes == 1_000)
+    #expect(!FileManager.default.fileExists(atPath: originalC.path))
     #expect(FileManager.default.fileExists(atPath: originalA.appendingPathComponent("paket.json").path))
     #expect(!FileManager.default.fileExists(atPath: movedA.path))
     #expect(FileManager.default.fileExists(atPath: movedB.path))

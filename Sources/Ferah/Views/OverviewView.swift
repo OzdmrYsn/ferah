@@ -364,7 +364,7 @@ struct TrashBanner: View {
                             Label("Geri al", systemImage: "arrow.uturn.backward")
                         }
                     }
-                    .disabled(model.isRestoring)
+                    .disabled(model.isRestoring || model.isCleaning)
                     .help("Taşınanları eski yerlerine döndür")
                 }
                 Button("Çöp Kutusunu aç") { Actions.openTrash() }
@@ -387,6 +387,23 @@ struct TrashBanner: View {
             } message: {
                 Text("Çöp Kutusu'ndaki her şey (Ferah'ın taşıdıkları ve daha önce attıkların) kalıcı olarak silinir.")
             }
+        } else if let note = model.restoreNote {
+            HStack(spacing: 12) {
+                Image(systemName: "exclamationmark.circle")
+                    .foregroundStyle(.orange)
+                Text(note)
+                    .font(.callout)
+                Spacer()
+                Button {
+                    model.restoreNote = nil
+                } label: {
+                    Image(systemName: "xmark")
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("Bildirimi kapat")
+            }
+            .padding(12)
+            .background(.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
     }
 }

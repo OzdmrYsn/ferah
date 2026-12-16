@@ -84,10 +84,18 @@ final class AppModel {
     }
 
     var isRestoring = false
+    /// Geri almanın tamamlanamadığı durumlar için kısa not (Genel bakış'ta gösterilir).
+    var restoreNote: String?
+    private var rescanWhenDone = false
+
+    /// Tarama sürüyorsa bittiğinde yeniden tarar; sürmüyorsa hemen tarar.
+    func rescan() {
+        if isScanning { rescanWhenDone = true } else { scan() }
+    }
 
     /// Son temizliği geri alır: taşınanları Çöp Kutusu'ndan eski yerlerine döndürür.
     func undoLastCleanup() {
-        guard let report = lastCleanup, !report.restorable.isEmpty, !demoMode else { return }
+        guard let report = lastCleanup, !report.restorable.isEmpty, !demoMode, !isRestoring, !isCleaning else { return }
         isRestoring = true
         Task.detached(priority: .userInitiated) {
             let result = Trash.restore(report.restorable)
@@ -95,11 +103,16 @@ final class AppModel {
                 let model = AppModel.shared
                 model.isRestoring = false
                 model.lastCleanup = nil
-                if result.restored > 0 {
-                    model.settings.totalFreed = max(0, model.settings.totalFreed - report.bytes)
+                model.settings.totalFreed = max(0, model.settings.totalFreed - result.bytes)
+                if result.skipped > 0 {
+                    model.restoreNote = result.restored == 0
+                        ? "Geri alınamadı: öğeler Çöp Kutusu'nda değil ya da eski yerlerinde yenileri var."
+                        : "\(result.restored) öğe geri alındı; \(result.skipped) öğe Çöp Kutusu'nda bulunamadı ya da yerinde yenisi vardı."
+                } else {
+                    model.restoreNote = nil
                 }
                 model.refreshDisk()
-                model.scan()
+                model.rescan()
                 if model.largeFilesLoadedAt != nil { model.findLargeFiles() }
                 model.mapCache = [:]
                 if model.section == .folders { model.loadMap() }
@@ -196,11 +209,19 @@ final class AppModel {
                 // Var olmayan seçimleri temizle
                 let valid = Set(model.cleanupItems.flatMap { $0.entries.map(\.id) })
                 if !model.isLoadingProjects { model.selectedPaths.formIntersection(valid) }
+                if model.rescanWhenDone {
+                    model.rescanWhenDone = false
+                    model.scan()
+                }
             }
         }
     }
 
     private func receive(_ item: CleanupItem, preselect: Bool, previous: Set<String>) {
+        // Tarama sürerken Çöp Kutusu'na taşınanlar geri gelmesin
+        var item = item
+        item.entries.removeAll { !FileManager.default.fileExists(atPath: $0.url.path) }
+        guard !item.entries.isEmpty else { return }
         cleanupItems.removeAll { $0.id == item.id }
         cleanupItems.append(item)
         cleanupItems.sort { $0.bytes > $1.bytes }
@@ -244,16 +265,23 @@ final class AppModel {
         cleanupItems.filter { $0.safety == .safe }.reduce(0) { $0 + $1.bytes }
     }
 
+    /// Temizlik listesinde görünen öğeler: kategori filtresi varsa yalnızca o kategori.
+    /// Seçim toplamı ve "Çöp Kutusu'na taşı" yalnızca bunlara uygulanır; gizli kalan
+    /// seçimler habersizce silinmesin.
+    var visibleCleanupItems: [CleanupItem] {
+        cleanupItems.filter { cleanupFilter == nil || $0.category == cleanupFilter }
+    }
+
     var selectedBytes: Int64 {
         var total: Int64 = 0
-        for item in cleanupItems {
+        for item in visibleCleanupItems {
             for entry in item.entries where selectedPaths.contains(entry.id) { total += entry.bytes }
         }
         return total
     }
 
     var selectedCount: Int {
-        cleanupItems.reduce(0) { $0 + $1.entries.filter { selectedPaths.contains($0.id) }.count }
+        visibleCleanupItems.reduce(0) { $0 + $1.entries.filter { selectedPaths.contains($0.id) }.count }
     }
 
     enum SelectionState { case none, some, all }
@@ -297,7 +325,7 @@ final class AppModel {
         guard !isCleaning else { return }
         var urls: [URL] = []
         var sizes: [URL: Int64] = [:]
-        for item in cleanupItems {
+        for item in visibleCleanupItems {
             for entry in item.entries where selectedPaths.contains(entry.id) {
                 urls.append(entry.url)
                 sizes[entry.url] = entry.bytes
@@ -308,7 +336,7 @@ final class AppModel {
     }
 
     func trash(_ urls: [URL], sizes: [URL: Int64]) {
-        if demoMode { return }
+        if demoMode || isCleaning || isRestoring { return }
         isCleaning = true
         Task.detached(priority: .userInitiated) {
             let outcome = Trash.move(urls, sizes: sizes)
@@ -316,7 +344,17 @@ final class AppModel {
                 let model = AppModel.shared
                 let movedPaths = Set(outcome.moved.map(\.path))
                 model.isCleaning = false
-                model.lastCleanup = CleanupReport(bytes: outcome.bytes, count: outcome.moved.count, failures: outcome.failures.count, date: Date(), restorable: outcome.restorable)
+                model.restoreNote = nil
+                if !outcome.moved.isEmpty || outcome.failures.count > 0 {
+                    // Önceki temizlik hâlâ geri alınabiliyorsa onu kaybetme: birleştir
+                    var report = CleanupReport(bytes: outcome.bytes, count: outcome.moved.count, failures: outcome.failures.count, date: Date(), restorable: outcome.restorable)
+                    if let previous = model.lastCleanup {
+                        report.bytes += previous.bytes
+                        report.count += previous.count
+                        report.restorable = previous.restorable + report.restorable
+                    }
+                    model.lastCleanup = report
+                }
                 model.settings.totalFreed += outcome.bytes
                 model.selectedPaths.subtract(movedPaths)
                 model.cleanupItems = model.cleanupItems.compactMap { item in
@@ -334,6 +372,10 @@ final class AppModel {
                     return p
                 }
                 model.refreshDisk()
+                // Ölçülmekte olan klasör eski boyutlarla bitmesin: yeniden ölç
+                if !outcome.moved.isEmpty, !model.mapLoading.isEmpty, model.section == .folders {
+                    model.loadMap(force: true)
+                }
                 if outcome.bytes > 0 {
                     Celebration.notify(bytes: outcome.bytes)
                 }
@@ -432,7 +474,7 @@ final class AppModel {
                     return
                 }
                 model.mapLoading.remove(key)
-                model.mapCache[key] = cancelled ? nil : entries
+                model.mapCache[key] = cancelled ? nil : entries.filter { FileManager.default.fileExists(atPath: $0.url.path) }
             }
         }
     }
@@ -447,10 +489,16 @@ final class AppModel {
         let firstLoad = projectsLoadedAt == nil
         let previousSelection = selectedPaths
         Task.detached(priority: .utility) {
-            let projects = await ProjectScanner.scan(roots: roots, includeGit: true, measure: true)
-            let items = CleanupScanner.items(from: projects, inactiveDays: inactiveDays)
+            let scanned = await ProjectScanner.scan(roots: roots, includeGit: true, measure: true)
             await MainActor.run {
                 let model = AppModel.shared
+                // Tarama sürerken Çöp Kutusu'na taşınan klasörler geri gelmesin
+                let projects = scanned.map { project in
+                    var p = project
+                    p.artifacts.removeAll { !FileManager.default.fileExists(atPath: $0.url.path) }
+                    return p
+                }
+                let items = CleanupScanner.items(from: projects, inactiveDays: inactiveDays)
                 model.projects = projects
                 model.isLoadingProjects = false
                 model.projectsLoadedAt = Date()
@@ -502,7 +550,7 @@ final class AppModel {
         Task.detached(priority: .userInitiated) {
             let files = LargeFileFinder.find(minimumBytes: minimum)
             await MainActor.run {
-                AppModel.shared.largeFiles = files
+                AppModel.shared.largeFiles = files.filter { FileManager.default.fileExists(atPath: $0.url.path) }
                 AppModel.shared.isFindingLargeFiles = false
                 AppModel.shared.largeFilesLoadedAt = Date()
             }

@@ -16,11 +16,22 @@ public enum Trash {
     public struct Restorable: Sendable, Equatable {
         public var original: URL
         public var inTrash: URL
+        /// Taşınırken kazanılan alan (geri alınınca toplamdan düşülür).
+        public var bytes: Int64
+        /// Çöp Kutusu'ndaki öğenin dosya numarası. Çöp Kutusu boşaltılıp aynı adla başka
+        /// bir şey atılırsa yanlış öğeyi geri getirmemek için.
+        public var fileNumber: Int?
 
-        public init(original: URL, inTrash: URL) {
+        public init(original: URL, inTrash: URL, bytes: Int64 = 0, fileNumber: Int? = nil) {
             self.original = original
             self.inTrash = inTrash
+            self.bytes = bytes
+            self.fileNumber = fileNumber
         }
+    }
+
+    static func fileNumber(of url: URL) -> Int? {
+        (try? FileManager.default.attributesOfItem(atPath: url.path)[.systemFileNumber] as? NSNumber)?.intValue
     }
 
     /// Yolları Çöp Kutusu'na taşır. `sizes` verilirse kazanılan alan hesaplanır.
@@ -39,7 +50,7 @@ public enum Trash {
                 outcome.moved.append(url)
                 outcome.bytes += sizes[url] ?? 0
                 if let resulting = resulting as URL? {
-                    outcome.restorable.append(Restorable(original: url, inTrash: resulting))
+                    outcome.restorable.append(Restorable(original: url, inTrash: resulting, bytes: sizes[url] ?? 0, fileNumber: fileNumber(of: resulting)))
                 }
             } catch {
                 outcome.failures.append((url, (error as NSError).localizedDescription))
@@ -51,12 +62,18 @@ public enum Trash {
     /// Taşınan öğeleri eski yerlerine döndürür. Eski yerinde artık bir şey varsa
     /// (ör. araç klasörü yeniden oluşturduysa) o öğeye dokunmaz.
     @discardableResult
-    public static func restore(_ items: [Restorable]) -> (restored: Int, skipped: Int) {
+    public static func restore(_ items: [Restorable]) -> (restored: Int, skipped: Int, bytes: Int64) {
         let fm = FileManager.default
         var restored = 0
         var skipped = 0
+        var bytes: Int64 = 0
         for item in items {
             guard fm.fileExists(atPath: item.inTrash.path), !fm.fileExists(atPath: item.original.path) else {
+                skipped += 1
+                continue
+            }
+            // Çöp Kutusu'ndaki öğe, taşıdığımız öğe değilse dokunma
+            if let expected = item.fileNumber, fileNumber(of: item.inTrash) != expected {
                 skipped += 1
                 continue
             }
@@ -64,11 +81,12 @@ public enum Trash {
                 try fm.createDirectory(at: item.original.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try fm.moveItem(at: item.inTrash, to: item.original)
                 restored += 1
+                bytes += item.bytes
             } catch {
                 skipped += 1
             }
         }
-        return (restored, skipped)
+        return (restored, skipped, bytes)
     }
 
     /// Asla dokunulmayacak yollar için son savunma hattı.
