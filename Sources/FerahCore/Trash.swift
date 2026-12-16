@@ -6,8 +6,21 @@ public enum Trash {
         public var moved: [URL] = []
         public var bytes: Int64 = 0
         public var failures: [(URL, String)] = []
+        /// Geri almak için: her öğenin eski yeri ve Çöp Kutusu'ndaki yeni yeri.
+        public var restorable: [Restorable] = []
 
         public init() {}
+    }
+
+    /// Çöp Kutusu'ndan eski yerine döndürülebilecek bir öğe.
+    public struct Restorable: Sendable, Equatable {
+        public var original: URL
+        public var inTrash: URL
+
+        public init(original: URL, inTrash: URL) {
+            self.original = original
+            self.inTrash = inTrash
+        }
     }
 
     /// Yolları Çöp Kutusu'na taşır. `sizes` verilirse kazanılan alan hesaplanır.
@@ -21,14 +34,41 @@ public enum Trash {
             }
             guard fm.fileExists(atPath: url.path) else { continue }
             do {
-                try fm.trashItem(at: url, resultingItemURL: nil)
+                var resulting: NSURL?
+                try fm.trashItem(at: url, resultingItemURL: &resulting)
                 outcome.moved.append(url)
                 outcome.bytes += sizes[url] ?? 0
+                if let resulting = resulting as URL? {
+                    outcome.restorable.append(Restorable(original: url, inTrash: resulting))
+                }
             } catch {
                 outcome.failures.append((url, (error as NSError).localizedDescription))
             }
         }
         return outcome
+    }
+
+    /// Taşınan öğeleri eski yerlerine döndürür. Eski yerinde artık bir şey varsa
+    /// (ör. araç klasörü yeniden oluşturduysa) o öğeye dokunmaz.
+    @discardableResult
+    public static func restore(_ items: [Restorable]) -> (restored: Int, skipped: Int) {
+        let fm = FileManager.default
+        var restored = 0
+        var skipped = 0
+        for item in items {
+            guard fm.fileExists(atPath: item.inTrash.path), !fm.fileExists(atPath: item.original.path) else {
+                skipped += 1
+                continue
+            }
+            do {
+                try fm.createDirectory(at: item.original.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try fm.moveItem(at: item.inTrash, to: item.original)
+                restored += 1
+            } catch {
+                skipped += 1
+            }
+        }
+        return (restored, skipped)
     }
 
     /// Asla dokunulmayacak yollar için son savunma hattı.

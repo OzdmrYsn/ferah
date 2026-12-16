@@ -354,3 +354,34 @@ struct DiskTests {
     try Data("{}".utf8).write(to: user.appendingPathComponent("latest"))
     #expect(OllamaLibrary.modelNames(in: models) == ["ali/ozel-model", "nomic-embed-text", "qwen3.5:9b"])
 }
+
+// MARK: Geri alma
+
+@Test func restoreMovesItemsBackAndSkipsRecreatedOnes() throws {
+    let base = FileManager.default.temporaryDirectory.appendingPathComponent("ferah-undo-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: base) }
+    let trash = base.appendingPathComponent("cop")
+    try FileManager.default.createDirectory(at: trash, withIntermediateDirectories: true)
+
+    // Eski yeri boş: geri döner (ara klasörler de oluşturulur)
+    let movedA = trash.appendingPathComponent("node_modules")
+    try FileManager.default.createDirectory(at: movedA, withIntermediateDirectories: true)
+    try Data("a".utf8).write(to: movedA.appendingPathComponent("paket.json"))
+    let originalA = base.appendingPathComponent("proje/node_modules")
+
+    // Eski yerinde araç yeni bir klasör oluşturmuş: dokunulmaz
+    let movedB = trash.appendingPathComponent("_cacache")
+    try FileManager.default.createDirectory(at: movedB, withIntermediateDirectories: true)
+    let originalB = base.appendingPathComponent(".npm/_cacache")
+    try FileManager.default.createDirectory(at: originalB, withIntermediateDirectories: true)
+
+    let result = Trash.restore([
+        Trash.Restorable(original: originalA, inTrash: movedA),
+        Trash.Restorable(original: originalB, inTrash: movedB),
+    ])
+    #expect(result.restored == 1)
+    #expect(result.skipped == 1)
+    #expect(FileManager.default.fileExists(atPath: originalA.appendingPathComponent("paket.json").path))
+    #expect(!FileManager.default.fileExists(atPath: movedA.path))
+    #expect(FileManager.default.fileExists(atPath: movedB.path))
+}

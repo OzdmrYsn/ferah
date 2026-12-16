@@ -1,3 +1,4 @@
+import FerahCore
 import AppKit
 import SwiftUI
 
@@ -36,6 +37,20 @@ enum SnapshotRunner {
                     model.section = section
                     let view = RootView().environment(model).tint(Theme.accent)
                     capture(window: view, size: size, appearance: appearance, to: outputFolder.appendingPathComponent("\(name)\(suffix).png"))
+                }
+                delay += 1.6
+            }
+            if demo {
+                // Temizlikten hemen sonraki durum: "Geri al" şeridi
+                DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                    model.section = .overview
+                    model.lastCleanup = AppModel.CleanupReport(
+                        bytes: 18_600_000_000, count: 12, failures: 0, date: Date(),
+                        restorable: [Trash.Restorable(original: URL(fileURLWithPath: "/ornek"), inTrash: URL(fileURLWithPath: "/ornek"))]
+                    )
+                    let view = RootView().environment(model).tint(Theme.accent)
+                    capture(window: view, size: NSSize(width: 900, height: 600), appearance: appearance, to: outputFolder.appendingPathComponent("after-cleanup\(suffix).png"))
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) { model.lastCleanup = nil }
                 }
                 delay += 1.6
             }

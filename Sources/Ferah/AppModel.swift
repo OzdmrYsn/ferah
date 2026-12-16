@@ -78,6 +78,30 @@ final class AppModel {
         var count: Int
         var failures: Int
         var date: Date
+        var restorable: [Trash.Restorable] = []
+    }
+
+    var isRestoring = false
+
+    /// Son temizliği geri alır: taşınanları Çöp Kutusu'ndan eski yerlerine döndürür.
+    func undoLastCleanup() {
+        guard let report = lastCleanup, !report.restorable.isEmpty, !demoMode else { return }
+        isRestoring = true
+        Task.detached(priority: .userInitiated) {
+            let result = Trash.restore(report.restorable)
+            await MainActor.run {
+                let model = AppModel.shared
+                model.isRestoring = false
+                model.lastCleanup = nil
+                if result.restored > 0 {
+                    model.settings.totalFreed = max(0, model.settings.totalFreed - report.bytes)
+                }
+                model.refreshDisk()
+                model.scan()
+                if model.largeFilesLoadedAt != nil { model.findLargeFiles() }
+                if result.restored > 0 { NSSound(named: "Pop")?.play() }
+            }
+        }
     }
 
     /// Ana pencereyi açar; menü çubuğu etiketi tarafından atanır.
@@ -280,7 +304,7 @@ final class AppModel {
                 let model = AppModel.shared
                 let movedPaths = Set(outcome.moved.map(\.path))
                 model.isCleaning = false
-                model.lastCleanup = CleanupReport(bytes: outcome.bytes, count: outcome.moved.count, failures: outcome.failures.count, date: Date())
+                model.lastCleanup = CleanupReport(bytes: outcome.bytes, count: outcome.moved.count, failures: outcome.failures.count, date: Date(), restorable: outcome.restorable)
                 model.settings.totalFreed += outcome.bytes
                 model.selectedPaths.subtract(movedPaths)
                 model.cleanupItems = model.cleanupItems.compactMap { item in

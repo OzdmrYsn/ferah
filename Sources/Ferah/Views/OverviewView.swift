@@ -349,11 +349,24 @@ struct TrashBanner: View {
                         .font(.headline)
                     Text(report.failures > 0
                          ? "\(report.failures) öğe taşınamadı (kullanımda ya da izin yok). Yer açmak için Çöp Kutusu'nu boşalt."
-                         : "Yer açılması için Çöp Kutusu'nu boşaltman gerekir. Vazgeçersen Finder'dan geri alabilirsin.")
+                         : "Yer açmak için Çöp Kutusu'nu boşalt. Vazgeçersen “Geri al” her şeyi yerine koyar.")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
+                if !report.restorable.isEmpty {
+                    Button {
+                        model.undoLastCleanup()
+                    } label: {
+                        if model.isRestoring {
+                            ProgressView().controlSize(.small)
+                        } else {
+                            Label("Geri al", systemImage: "arrow.uturn.backward")
+                        }
+                    }
+                    .disabled(model.isRestoring)
+                    .help("Taşınanları eski yerlerine döndür")
+                }
                 Button("Çöp Kutusunu aç") { Actions.openTrash() }
                 Button("Boşalt…") { confirm = true }
                     .buttonStyle(.borderedProminent)
