@@ -17,7 +17,7 @@ trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$OUT"
 for f in "$TMP"/light/*.png "$TMP"/dark/*.png; do
   name=$(basename "$f")
-  [[ "$name" == og.png ]] && continue
+  [[ "$name" == og.png || "$name" == after-cleanup* ]] && continue
   cp "$f" "$OUT/$name"
   case "$name" in
     menubar*|onboarding*) ;;

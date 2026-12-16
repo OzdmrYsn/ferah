@@ -16,7 +16,7 @@
   <meta name="twitter:image" content="https://ozdmrysn.github.io/ferah/assets/og.png">
   <link rel="icon" href="assets/favicon.png">
   <link rel="apple-touch-icon" href="assets/ferah-icon-256.png">
-  <link rel="stylesheet" href="styles.css?v=3">
+  <link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
   <header class="nav">
@@ -126,6 +126,25 @@
 
       <div class="feature reverse">
         <div class="text">
+          <span class="tag" style="--c:#4cae5c">Disk haritası</span>
+          <h3>Geri kalan yer nereye gitti?</h3>
+          <p>Ev klasöründen başla, en büyük klasöre tıkla, içine in. Ferah her klasörü paralel ölçer ve sonuçları geldikçe gösterir; birkaç saniyede gigabaytların nerede olduğunu görürsün.</p>
+          <ul>
+            <li>Gizli klasörler (<code>.npm</code>, <code>.cache</code>, <code>.ollama</code>) da listede.</li>
+            <li>Mail, Mesajlar ve diğer uygulamaların verileri gibi macOS korumalı klasörler okunmaz.</li>
+            <li>Terminalden de çalışır: <code>Ferah --map ~/Movies</code></li>
+          </ul>
+        </div>
+        <figure class="window small">
+          <picture>
+            <source srcset="assets/screens/folders-dark.png" media="(prefers-color-scheme: dark)">
+            <img src="assets/screens/folders.png" alt="Disk haritası: ev klasöründeki klasörler boyutlarına göre çubuklarla sıralanmış" loading="lazy" width="1600" height="1057">
+          </picture>
+        </figure>
+      </div>
+
+      <div class="feature">
+        <div class="text">
           <span class="tag" style="--c:#8b6be6">Menü çubuğu</span>
           <h3>Boş alan her zaman gözünün önünde</h3>
           <p>Menü çubuğunda boş alanı ya da doluluk yüzdesini gösterir. Tıklayınca güvenle açılabilecek alan, çalışan sunucular ve gönderilmemiş değişiklikler tek bakışta.</p>
@@ -142,7 +161,7 @@
         </figure>
       </div>
 
-      <div class="feature">
+      <div class="feature reverse">
         <div class="text">
           <span class="tag" style="--c:#e5577f">Büyük dosyalar</span>
           <h3>Gigabaytları saniyeler içinde bul</h3>
@@ -178,7 +197,7 @@
         <article>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7 3 12l5 5M16 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <h3>Açık kaynak</h3>
-          <p>Ne yaptığını görmek istersen tüm kod GitHub'da. Swift ve SwiftUI ile yazılmış, 30 testle denetleniyor.</p>
+          <p>Ne yaptığını görmek istersen tüm kod GitHub'da. Swift ve SwiftUI ile yazılmış, 33 testle denetleniyor.</p>
         </article>
       </div>
     </section>
@@ -223,7 +242,7 @@ cd ferah
       </details>
       <details>
         <summary>Terminalden kullanabilir miyim?</summary>
-        <p>Evet: <code>/Applications/Ferah.app/Contents/MacOS/Ferah --report</code> arayüz açmadan disk, temizlenebilir alan, projeler ve sunucuların özetini yazar.</p>
+        <p>Evet: <code>/Applications/Ferah.app/Contents/MacOS/Ferah --report</code> arayüz açmadan disk, temizlenebilir alan, projeler ve sunucuların özetini yazar. <code>--map ~/Movies</code> ise bir klasörün içindekileri boyuta göre sıralar.</p>
       </details>
     </section>
   </main>

@@ -38,6 +38,7 @@ Geliştirici ve içerik üreticisi Mac'leri hızla dolar: npm önbelleği, Xcode
 | **Yapay zekâ modelleri** | LM Studio modelleri tek tek, Ollama modelleri adlarıyla, Ollama ara belleği ve Hugging Face. Hepsi “Göz at” etiketli: hangisini kaldıracağına sen karar verirsin. |
 | **Projeler** | Kod klasöründeki her proje için git dalı, kaydedilmemiş değişiklikler, gönderilmemiş commit'ler, geride kalan commit'ler, son çalışma zamanı ve yeniden oluşturulabilir klasörlerin boyutu. VS Code, Terminal, Finder ve GitHub'a tek tık. |
 | **Çalışan sunucular** | Dinlemedeki portlar projelerle eşleşir: `:3000 portfolyo-sitesi · next`. Tarayıcıda aç ya da durdur. Ağa açık sunucular işaretlenir; yapay zekâ ajanları ve sistem servisleri asla durdurulmaz. |
+| **Disk haritası** | Ev klasöründen başlayıp en büyük klasörlere inerek yerin nereye gittiğini gör. Gizli klasörler dahil; macOS korumalı klasörler (Mail, diğer uygulamaların verileri) okunmaz. Terminalden: `Ferah --map ~/Movies`. |
 | **Büyük dosyalar** | Spotlight ile ev klasöründeki büyük videoları, PSD'leri, arşivleri ve disk görüntülerini saniyeler içinde listeler. Hızlı Bakış, Finder'da göster, Çöp Kutusu'na taşı. |
 | **Menü çubuğu** | Boş alan (ya da doluluk yüzdesi) her zaman görünür. Tıklayınca güvenle açılabilecek alan ve çalışan sunucular. Disk dolmak üzereyken bildirim gönderir. |
 
@@ -49,6 +50,10 @@ Geliştirici ve içerik üreticisi Mac'leri hızla dolar: npm önbelleği, Xcode
   <tr>
     <td width="50%"><img src="docs/assets/screens/ports.png" alt="Çalışan sunucular ekranı"><br><sub>Çalışan sunucular: hangi port hangi projeye ait</sub></td>
     <td width="50%" align="center"><img src="docs/assets/screens/menubar.png" width="300" alt="Menü çubuğu penceresi"><br><sub>Menü çubuğu</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/assets/screens/folders.png" alt="Disk haritası"><br><sub>Disk haritası: hangi klasör ne kadar yer kaplıyor</sub></td>
+    <td width="50%"><img src="docs/assets/screens/large-files.png" alt="Büyük dosyalar"><br><sub>Büyük dosyalar: Spotlight ile saniyeler içinde</sub></td>
   </tr>
 </table>
 
@@ -77,7 +82,7 @@ git clone https://github.com/OzdmrYsn/ferah.git
 cd ferah
 ./scripts/build-app.sh --install   # ~/Applications/Ferah.app
 ./scripts/build-app.sh --dmg       # build/Ferah.dmg
-swift test                         # 30 test
+swift test                         # 33 test
 ```
 
 ### Komut satırı
@@ -88,6 +93,12 @@ swift test                         # 30 test
 
 Arayüz açmadan disk durumunu, temizlenebilir alanı, projeleri ve çalışan sunucuları yazar.
 
+```bash
+/Applications/Ferah.app/Contents/MacOS/Ferah --map ~/Library
+```
+
+Bir klasörün içindekileri boyuta göre sıralar.
+
 ## Proje yapısı
 
 ```
@@ -97,6 +108,7 @@ Sources/FerahCore/     Tarama motoru (arayüzden bağımsız, test edilir)
   Projects.swift         Proje türü, git durumu, node_modules/.venv tespiti
   Ports.swift            lsof ile dinlemedeki portlar
   LargeFiles.swift       Spotlight ile büyük dosyalar
+  FolderMap.swift        Disk haritası: klasör boyutları
   Trash.swift            Çöp Kutusu'na taşıma ve korunan konumlar
 Sources/Ferah/         SwiftUI uygulaması, menü çubuğu, tanıtım ekranı
 Tests/FerahTests/      Swift Testing ile birim testleri
