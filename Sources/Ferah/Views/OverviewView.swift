@@ -80,7 +80,7 @@ private struct HeroCard: View {
 
                     Divider()
 
-                    HStack(alignment: .bottom, spacing: 28) {
+                    HStack(alignment: .firstTextBaseline, spacing: 28) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Güvenle açılabilir")
                                 .font(.callout)
@@ -378,10 +378,21 @@ struct TrashBanner: View {
 }
 
 private struct PrivacyNote: View {
+    @Environment(AppModel.self) private var model
+
     var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "lock.shield")
-            Text("Ferah internete bağlanmaz ve hiçbir şeyi kalıcı silmez: seçtiklerin Çöp Kutusu'na gider, istersen geri alırsın.")
+        VStack(spacing: 6) {
+            if model.totalFreed > 0 {
+                HStack(spacing: 6) {
+                    Image(systemName: "leaf")
+                    Text("Ferah ile bugüne kadar \(Format.bytes(model.totalFreed)) temizledin.")
+                }
+                .foregroundStyle(Theme.accent)
+            }
+            HStack(spacing: 8) {
+                Image(systemName: "lock.shield")
+                Text("Ferah internete bağlanmaz ve hiçbir şeyi kalıcı silmez: seçtiklerin Çöp Kutusu'na gider, istersen geri alırsın.")
+            }
         }
         .font(.caption)
         .foregroundStyle(.secondary)

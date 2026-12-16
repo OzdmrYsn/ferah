@@ -281,3 +281,31 @@ struct DiskTests {
         #expect(result.output == "merhaba\n")
     }
 }
+
+// MARK: Düşük alan uyarısı
+
+@Test func lowSpaceAlertFiresOnceThenWaits() {
+    let policy = LowSpaceAlertPolicy(cooldown: 3600)
+    var state = LowSpaceAlertPolicy.State()
+    let start = Date(timeIntervalSince1970: 1_000_000)
+    #expect(policy.evaluate(.critical, state: &state, now: start))
+    #expect(!policy.evaluate(.critical, state: &state, now: start.addingTimeInterval(60)))
+    #expect(!policy.evaluate(.tight, state: &state, now: start.addingTimeInterval(120)))
+    #expect(policy.evaluate(.critical, state: &state, now: start.addingTimeInterval(3700)))
+}
+
+@Test func lowSpaceAlertRearmsAfterRecovery() {
+    let policy = LowSpaceAlertPolicy(cooldown: 3600)
+    var state = LowSpaceAlertPolicy.State()
+    let start = Date(timeIntervalSince1970: 1_000_000)
+    #expect(policy.evaluate(.critical, state: &state, now: start))
+    #expect(!policy.evaluate(.comfortable, state: &state, now: start.addingTimeInterval(60)))
+    #expect(policy.evaluate(.critical, state: &state, now: start.addingTimeInterval(120)))
+}
+
+@Test func lowSpaceAlertIgnoresTightDisks() {
+    let policy = LowSpaceAlertPolicy()
+    var state = LowSpaceAlertPolicy.State()
+    #expect(!policy.evaluate(.tight, state: &state))
+    #expect(!policy.evaluate(.comfortable, state: &state))
+}

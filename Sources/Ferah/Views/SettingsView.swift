@@ -29,6 +29,17 @@ private struct GeneralSettings: View {
             ))
             .onAppear { launchAtLogin = model.settings.launchAtLogin }
 
+            Toggle(isOn: Binding(
+                get: { model.settings.lowSpaceAlerts },
+                set: {
+                    model.settings.lowSpaceAlerts = $0
+                    if $0 { LowSpaceNotifier.shared.requestPermission() }
+                }
+            )) {
+                Text("Disk dolmak üzereyken bildir")
+                Text("15 GB'tan az ya da %5'ten az boş alan kaldığında, en fazla 12 saatte bir.")
+            }
+
             Picker("Menü çubuğunda göster", selection: Binding(
                 get: { model.settings.menuBarStyle },
                 set: { model.settings.menuBarStyle = $0 }

@@ -51,7 +51,10 @@ struct FerahApp: App {
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
-        Task { @MainActor in AppModel.shared.start() }
+        Task { @MainActor in
+            LowSpaceNotifier.shared.setUp()
+            AppModel.shared.start()
+        }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
@@ -72,6 +75,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 /// Menü çubuğundaki yazı: boş alan ya da doluluk.
 struct MenuBarLabel: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         let style = model.settings.menuBarStyle
@@ -81,6 +85,9 @@ struct MenuBarLabel: View {
                 Text(style == .free ? Format.bytes(disk.available) : Format.percent(disk.usedFraction))
                     .monospacedDigit()
             }
+        }
+        .onAppear {
+            model.openMainWindow = { openWindow(id: "main") }
         }
     }
 }

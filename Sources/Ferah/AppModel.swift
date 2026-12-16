@@ -80,6 +80,9 @@ final class AppModel {
         var date: Date
     }
 
+    /// Ana pencereyi açar; menü çubuğu etiketi tarafından atanır.
+    var openMainWindow: (() -> Void)?
+
     private var portTimer: Timer?
     private var diskTimer: Timer?
 
@@ -117,6 +120,9 @@ final class AppModel {
     func refreshDisk() {
         guard !demoMode else { return }
         disk = DiskInfo.current()
+        if let disk {
+            LowSpaceNotifier.shared.check(disk, reclaimable: lastScan == nil ? nil : safeReclaimable)
+        }
         Task.detached(priority: .utility) {
             let trash = Trash.size()
             await MainActor.run { AppModel.shared.trashBytes = trash }
@@ -192,6 +198,9 @@ final class AppModel {
     }
 
     // MARK: Seçim
+
+    /// Bugüne kadar Çöp Kutusu'na taşınan toplam (demo modunda sabit örnek).
+    var totalFreed: Int64 { demoMode ? 18_600_000_000 : settings.totalFreed }
 
     var totalReclaimable: Int64 { cleanupItems.reduce(0) { $0 + $1.bytes } }
 
@@ -272,6 +281,7 @@ final class AppModel {
                 let movedPaths = Set(outcome.moved.map(\.path))
                 model.isCleaning = false
                 model.lastCleanup = CleanupReport(bytes: outcome.bytes, count: outcome.moved.count, failures: outcome.failures.count, date: Date())
+                model.settings.totalFreed += outcome.bytes
                 model.selectedPaths.subtract(movedPaths)
                 model.cleanupItems = model.cleanupItems.compactMap { item in
                     var copy = item
@@ -407,6 +417,17 @@ struct Preferences {
     var largeFileMB: Int {
         get { defaults.object(forKey: "largeFileMB") as? Int ?? 500 }
         set { defaults.set(newValue, forKey: "largeFileMB") }
+    }
+
+    var lowSpaceAlerts: Bool {
+        get { defaults.object(forKey: "lowSpaceAlerts") as? Bool ?? true }
+        set { defaults.set(newValue, forKey: "lowSpaceAlerts") }
+    }
+
+    /// Ferah'ın bugüne kadar Çöp Kutusu'na taşıdığı toplam boyut.
+    var totalFreed: Int64 {
+        get { (defaults.object(forKey: "totalFreed") as? NSNumber)?.int64Value ?? 0 }
+        set { defaults.set(NSNumber(value: newValue), forKey: "totalFreed") }
     }
 
     var menuBarStyle: MenuBarStyle {
