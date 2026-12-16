@@ -1,6 +1,6 @@
 import AppKit
 import FerahCore
-import UserNotifications
+@preconcurrency import UserNotifications
 
 /// Disk kritik seviyeye düştüğünde macOS bildirimi gösterir.
 /// Yalnızca paketlenmiş .app içinde çalışır (komut satırından çalıştırılan

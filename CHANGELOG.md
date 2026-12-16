@@ -2,7 +2,7 @@
 
 Ferah'taki önemli değişiklikler. İndirmeler: [Sürümler](https://github.com/OzdmrYsn/ferah/releases).
 
-## Yayımlanmadı
+## 1.3.1 · 16 Aralık 2026
 
 - Menü çubuğundaki "Çöp Kutusu'nda bekliyor" satırında "Geri al" düğmesi.
 - Tarama menüsünde "Son temizliği geri al" (⌥⌘Z) ve "Çöp Kutusu'nu aç".
