@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b8c8c">
+  <meta name="color-scheme" content="light dark">
+  <title>Ferah — Mac'in nefes alsın</title>
+  <meta name="description" content="Ferah, Mac'indeki gereksiz önbellekleri, unutulmuş node_modules klasörlerini ve büyük dosyaları bulan; çalışan geliştirme sunucularını gösteren ücretsiz ve açık kaynak bir menü çubuğu uygulamasıdır.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Ferah — Mac'in nefes alsın">
+  <meta property="og:description" content="Önbellekleri, unutulmuş proje klasörlerini ve büyük dosyaları bul. Hiçbir şeyi kalıcı silmez, internete bağlanmaz.">
+  <meta property="og:url" content="https://ozdmrysn.github.io/ferah/">
+  <meta property="og:image" content="https://ozdmrysn.github.io/ferah/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://ozdmrysn.github.io/ferah/assets/og.png">
+  <link rel="icon" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/ferah-icon-256.png">
+  <link rel="stylesheet" href="styles.css?v=1">
+</head>
+<body>
+  <header class="nav">
+    <a class="brand" href="#top" aria-label="Ferah ana sayfa">
+      <img src="assets/ferah-icon-256.png" alt="" width="30" height="30">
+      <span>Ferah</span>
+    </a>
+    <nav>
+      <a href="#ozellikler">Özellikler</a>
+      <a href="#guvenlik">Güvenlik</a>
+      <a href="#kurulum">Kurulum</a>
+      <a href="https://github.com/OzdmrYsn/ferah">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="breeze" aria-hidden="true">
+        <span></span><span></span><span></span>
+      </div>
+      <img class="hero-icon" src="assets/ferah-icon-256.png" alt="Ferah simgesi" width="112" height="112">
+      <p class="eyebrow">macOS 14 ve sonrası · Ücretsiz · Açık kaynak</p>
+      <h1>Mac'in nefes alsın.</h1>
+      <p class="lead">Ferah, diskini dolduran önbellekleri, aylardır dokunmadığın projelerin <code>node_modules</code> klasörlerini ve unuttuğun büyük dosyaları bulur. Neyin güvenle silinebileceğini açıklar, kararı sana bırakır.</p>
+      <div class="cta">
+        <a class="button primary" href="https://github.com/OzdmrYsn/ferah/releases/latest/download/Ferah.dmg">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Ferah'ı indir
+        </a>
+        <a class="button" href="https://github.com/OzdmrYsn/ferah">Kaynak kodu</a>
+      </div>
+      <p class="fine">Apple Silicon ve Intel · 3 MB · Türkçe</p>
+
+      <figure class="window">
+        <picture>
+          <source srcset="assets/screens/overview-dark.png" media="(prefers-color-scheme: dark)">
+          <img src="assets/screens/overview.png" alt="Ferah'ın özet ekranı: disk doluluk halkası, güvenle açılabilecek 31 GB ve kategorilere göre dağılım" width="1600" height="1057">
+        </picture>
+      </figure>
+    </section>
+
+    <section class="stats" aria-label="Örnek tarama">
+      <div><strong>61 GB</strong><span>geliştirici bir Mac'te ilk taramada bulunan</span></div>
+      <div><strong>4 sn</strong><span>tam tarama süresi</span></div>
+      <div><strong>0</strong><span>internete giden istek</span></div>
+      <div><strong>%100</strong><span>geri alınabilir: her şey Çöp Kutusu'na</span></div>
+    </section>
+
+    <section id="ozellikler" class="features">
+      <h2>Yer nereye gidiyor, Ferah gösterir.</h2>
+      <p class="section-lead">Genel temizlik uygulamalarının bilmediği yerlere bakar: geliştirici araçları, video düzenleme önbellekleri ve kendi projelerin.</p>
+
+      <div class="feature">
+        <div class="text">
+          <span class="tag" style="--c:#0a9e8f">Temizlik</span>
+          <h3>Neyi sildiğini bilerek temizle</h3>
+          <p>npm, pip, Homebrew, Xcode DerivedData, Playwright tarayıcıları, Adobe medya önbelleği, Chrome ve Spotify önbellekleri… Her satırda ne olduğu, silinirse nasıl geri geleceği yazar.</p>
+          <ul>
+            <li><b>Güvenli</b> etiketliler kendiliğinden yeniden oluşur, varsayılan olarak seçili gelir.</li>
+            <li><b>Göz at</b> etiketlileri (indirilenler, modeller, yedekler) sen seçersin.</li>
+            <li>Bir uygulama açıksa (ör. Premiere) önce kapatmanı hatırlatır.</li>
+          </ul>
+        </div>
+        <figure class="window small">
+          <picture>
+            <source srcset="assets/screens/cleanup-dark.png" media="(prefers-color-scheme: dark)">
+            <img src="assets/screens/cleanup.png" alt="Temizlik ekranı: kategorilere ayrılmış önbellekler, güvenli etiketleri ve seçilen toplam" loading="lazy" width="1600" height="1057">
+          </picture>
+        </figure>
+      </div>
+
+      <div class="feature reverse">
+        <div class="text">
+          <span class="tag" style="--c:#f59e33">Projeler</span>
+          <h3>Bütün projelerin tek ekranda</h3>
+          <p>Kod klasöründeki her proje için git dalı, kaydedilmemiş değişiklikler, GitHub'a gönderilmemiş commit'ler ve son çalışma zamanı. VS Code, Terminal ya da GitHub'da tek tıkla aç.</p>
+          <ul>
+            <li>30 günden uzun süredir dokunmadığın projeler “uykuda” sayılır; <code>node_modules</code> ve <code>.venv</code> klasörleri güvenle kaldırılabilir.</li>
+            <li>Geri getirmek için tek komut: <code>npm install</code>.</li>
+          </ul>
+        </div>
+        <figure class="window small">
+          <picture>
+            <source srcset="assets/screens/projects-dark.png" media="(prefers-color-scheme: dark)">
+            <img src="assets/screens/projects.png" alt="Projeler ekranı: git dalları, değişiklik sayıları, çalışan sunucu rozetleri ve yeniden oluşturulabilir klasör boyutları" loading="lazy" width="1600" height="1057">
+          </picture>
+        </figure>
+      </div>
+
+      <div class="feature">
+        <div class="text">
+          <span class="tag" style="--c:#22a8d9">Sunucular</span>
+          <h3>Arka planda unutulan sunucular</h3>
+          <p>Hangi portta ne çalışıyor? <code>:3000</code> hangi projeye ait? Ferah dinlemedeki portları projelerle eşleştirir, tarayıcıda açar ya da tek tıkla durdurur.</p>
+          <ul>
+            <li>Ağa açık sunucuları ayrıca işaretler.</li>
+            <li>Yapay zekâ ajanları ve sistem servisleri asla durdurulmaz.</li>
+          </ul>
+        </div>
+        <figure class="window small">
+          <picture>
+            <source srcset="assets/screens/ports-dark.png" media="(prefers-color-scheme: dark)">
+            <img src="assets/screens/ports.png" alt="Çalışan sunucular ekranı: port numaraları, proje adları ve durdurma düğmeleri" loading="lazy" width="1600" height="1057">
+          </picture>
+        </figure>
+      </div>
+
+      <div class="feature reverse">
+        <div class="text">
+          <span class="tag" style="--c:#8b6be6">Menü çubuğu</span>
+          <h3>Boş alan her zaman gözünün önünde</h3>
+          <p>Menü çubuğunda boş alanı ya da doluluk yüzdesini gösterir. Tıklayınca güvenle açılabilecek alan, çalışan sunucular ve gönderilmemiş değişiklikler tek bakışta.</p>
+          <ul>
+            <li>Disk %95'i geçince simge değişir.</li>
+            <li>Oturum açıldığında kendiliğinden başlayabilir.</li>
+          </ul>
+        </div>
+        <figure class="panel">
+          <picture>
+            <source srcset="assets/screens/menubar-dark.png" media="(prefers-color-scheme: dark)">
+            <img src="assets/screens/menubar.png" alt="Menü çubuğu penceresi: 41 GB boş, güvenle açılabilir 31 GB, dört çalışan sunucu" loading="lazy" width="660" height="922">
+          </picture>
+        </figure>
+      </div>
+
+      <div class="feature">
+        <div class="text">
+          <span class="tag" style="--c:#e5577f">Büyük dosyalar</span>
+          <h3>Gigabaytları saniyeler içinde bul</h3>
+          <p>Spotlight dizinini kullanarak ev klasöründeki 500 MB'tan büyük videoları, PSD'leri, disk görüntülerini ve arşivleri listeler. Boşluk tuşuyla önizle, Finder'da göster ya da Çöp Kutusu'na taşı.</p>
+        </div>
+        <figure class="window small">
+          <picture>
+            <source srcset="assets/screens/large-files-dark.png" media="(prefers-color-scheme: dark)">
+            <img src="assets/screens/large-files.png" alt="Büyük dosyalar tablosu: ad, tür, son kullanım ve boyut sütunları" loading="lazy" width="1600" height="1057">
+          </picture>
+        </figure>
+      </div>
+    </section>
+
+    <section id="guvenlik" class="safety">
+      <h2>Önce güvenlik.</h2>
+      <div class="cards">
+        <article>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M9.5 6.5v-2h5v2M6 6.5l1 13a1.5 1.5 0 0 0 1.5 1.4h7a1.5 1.5 0 0 0 1.5-1.4l1-13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <h3>Hiçbir şey kalıcı silinmez</h3>
+          <p>Seçtiklerin Çöp Kutusu'na gider. Vazgeçersen Finder'dan geri alırsın. Çöp Kutusu'nu boşaltmak her zaman senin kararın.</p>
+        </article>
+        <article>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+          <h3>İnternete bağlanmaz</h3>
+          <p>Ferah'ın tek bir ağ isteği yok. Dosya adların, projelerin ve disk bilgin Mac'inden çıkmaz.</p>
+        </article>
+        <article>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 4.5 5.6v5.6c0 4.6 3.2 8.5 7.5 9.8 4.3-1.3 7.5-5.2 7.5-9.8V5.6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m8.5 12 2.4 2.4 4.6-4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <h3>Korunan klasörler</h3>
+          <p>Belgeler, Masaüstü, Library'nin kendisi, anahtar zinciri ve SSH anahtarları gibi konumlar kodda kilitlidir; Ferah bunlara dokunamaz.</p>
+        </article>
+        <article>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7 3 12l5 5M16 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <h3>Açık kaynak</h3>
+          <p>Ne yaptığını görmek istersen tüm kod GitHub'da. Swift ve SwiftUI ile yazılmış, 22 testle denetleniyor.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="finds">
+      <h2>Ferah'ın tanıdığı yerler</h2>
+      <div class="chips">
+        <span>npm · Yarn · pnpm · Bun</span><span>pip · uv · Poetry</span><span>Homebrew</span><span>Xcode DerivedData</span>
+        <span>Xcode cihaz destek dosyaları</span><span>iOS Simülatörü</span><span>Electron</span><span>Playwright · Puppeteer · Selenium</span>
+        <span>Prisma · MongoDB ikilileri</span><span>Go · Rust · Gradle · CocoaPods</span><span>Hugging Face modelleri</span><span>VS Code</span>
+        <span>Premiere Pro medya önbelleği</span><span>After Effects disk önbelleği</span><span>DaVinci Resolve CacheClip</span><span>CapCut</span>
+        <span>Chrome · Spotify · Slack · Discord</span><span>node_modules · .venv · dist · .next</span><span>.dmg · .pkg kurulum dosyaları</span><span>iPhone yedekleri</span>
+      </div>
+    </section>
+
+    <section id="kurulum" class="install">
+      <h2>Kurulum</h2>
+      <ol>
+        <li><a href="https://github.com/OzdmrYsn/ferah/releases/latest/download/Ferah.dmg"><b>Ferah.dmg</b></a>'yi indir, aç ve Ferah'ı <b>Uygulamalar</b> klasörüne sürükle.</li>
+        <li>Ferah, Apple'ın geliştirici imzası ve onayı (notarization) olmadan dağıtılıyor. İlk açılışta macOS uyarırsa: Ferah'a <b>sağ tıkla → Aç</b>, ya da <b>Sistem Ayarları → Gizlilik ve Güvenlik → Yine de Aç</b>.</li>
+        <li>İlk taramada macOS, İndirilenler ve Belgeler klasörlerine erişim izni sorar. İzin verirsen o klasörlerdeki eski dosyaları da bulur.</li>
+      </ol>
+      <p>Kaynaktan derlemek istersen:</p>
+      <pre><code>git clone https://github.com/OzdmrYsn/ferah.git
+cd ferah
+./scripts/build-app.sh --install</code></pre>
+    </section>
+
+    <section class="faq">
+      <h2>Sık sorulanlar</h2>
+      <details>
+        <summary>Önbellekleri silmek bir şeyi bozar mı?</summary>
+        <p>“Güvenli” etiketli her şey, ait olduğu araç tarafından gerektiğinde yeniden oluşturulur. Bedeli, bir sonraki <code>npm install</code>'ın ya da Premiere'de projeyi ilk açışının biraz daha uzun sürmesidir.</p>
+      </details>
+      <details>
+        <summary>Neden yer hemen açılmıyor?</summary>
+        <p>Ferah dosyaları kalıcı silmek yerine Çöp Kutusu'na taşır. Yer, Çöp Kutusu'nu boşalttığında açılır. Ferah taşımadan sonra bunu hatırlatır ve tek tıkla boşaltmanı sağlar.</p>
+      </details>
+      <details>
+        <summary>Projelerimi nereden buluyor?</summary>
+        <p>Varsayılan olarak <code>~/Documents/GitHub</code>, <code>~/Developer</code>, <code>~/Projects</code> ve <code>~/Code</code> gibi klasörlere bakar. Ayarlar'dan istediğin klasörü ekleyebilirsin.</p>
+      </details>
+      <details>
+        <summary>Terminalden kullanabilir miyim?</summary>
+        <p>Evet: <code>/Applications/Ferah.app/Contents/MacOS/Ferah --report</code> arayüz açmadan disk, temizlenebilir alan, projeler ve sunucuların özetini yazar.</p>
+      </details>
+    </section>
+  </main>
+
+  <footer>
+    <img src="assets/ferah-icon-256.png" alt="" width="28" height="28">
+    <p>Ferah · MIT lisansı · <a href="https://github.com/OzdmrYsn/ferah">GitHub</a> · <a href="https://github.com/OzdmrYsn/ferah/issues">Hata bildir</a></p>
+  </footer>
+</body>
+</html>

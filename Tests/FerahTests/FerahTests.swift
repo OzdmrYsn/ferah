@@ -1,0 +1,283 @@
+import Foundation
+import Testing
+@testable import FerahCore
+
+@Suite("Biçimlendirme")
+struct FormatTests {
+    @Test func bytes() {
+        #expect(Format.bytes(0) == "0 bayt")
+        #expect(Format.bytes(512) == "512 bayt")
+        #expect(Format.bytes(1_500) == "2 KB")
+        #expect(Format.bytes(850_000_000) == "850 MB")
+        #expect(Format.bytes(4_380_000_000) == "4,4 GB")
+        #expect(Format.bytes(12_400_000_000) == "12 GB")
+        #expect(Format.bytes(1_200_000_000_000) == "1,2 TB")
+    }
+
+    @Test func relative() {
+        let now = Date()
+        #expect(Format.relative(now.addingTimeInterval(-20), now: now) == "az önce")
+        #expect(Format.relative(now.addingTimeInterval(-600), now: now) == "10 dk önce")
+        #expect(Format.relative(now.addingTimeInterval(-3 * 3600), now: now) == "3 saat önce")
+        #expect(Format.relative(now.addingTimeInterval(-30 * 3600), now: now) == "dün")
+        #expect(Format.relative(now.addingTimeInterval(-5 * 86400), now: now) == "5 gün önce")
+        #expect(Format.relative(now.addingTimeInterval(-70 * 86400), now: now) == "2 ay önce")
+        #expect(Format.relative(now.addingTimeInterval(-800 * 86400), now: now) == "2 yıl önce")
+        #expect(Format.relative(nil) == "bilinmiyor")
+    }
+
+    @Test func shortPath() {
+        let home = URL(fileURLWithPath: "/Users/deneme")
+        #expect(Format.shortPath(URL(fileURLWithPath: "/Users/deneme/Library/Caches"), home: home) == "~/Library/Caches")
+        #expect(Format.shortPath(URL(fileURLWithPath: "/Users/deneme"), home: home) == "~")
+        #expect(Format.shortPath(URL(fileURLWithPath: "/opt/homebrew"), home: home) == "/opt/homebrew")
+    }
+
+    @Test func percent() {
+        #expect(Format.percent(0.904) == "%90")
+        #expect(Format.percent(1.4) == "%100")
+    }
+}
+
+@Suite("Git durumu")
+struct GitTests {
+    @Test func parsePorcelain() {
+        let text = """
+        # branch.oid 1a2b3c
+        # branch.head main
+        # branch.upstream origin/main
+        # branch.ab +2 -1
+        1 .M N... 100644 100644 100644 aaa bbb Sources/a.swift
+        1 M. N... 100644 100644 100644 aaa bbb README.md
+        ? yeni-dosya.txt
+        ? baska.txt
+        """
+        let status = GitStatus.parse(porcelain: text)
+        #expect(status.branch == "main")
+        #expect(status.hasUpstream)
+        #expect(status.ahead == 2)
+        #expect(status.behind == 1)
+        #expect(status.changes == 2)
+        #expect(status.untracked == 2)
+        #expect(!status.isClean)
+    }
+
+    @Test func cleanRepository() {
+        let status = GitStatus.parse(porcelain: "# branch.oid abc\n# branch.head dev\n")
+        #expect(status.branch == "dev")
+        #expect(!status.hasUpstream)
+        #expect(status.isClean)
+    }
+
+    @Test func remoteURLs() {
+        #expect(GitStatus.webURL(fromRemote: "git@github.com:kisi/depo.git")?.absoluteString == "https://github.com/kisi/depo")
+        #expect(GitStatus.webURL(fromRemote: "https://github.com/kisi/depo.git\n")?.absoluteString == "https://github.com/kisi/depo")
+        #expect(GitStatus.webURL(fromRemote: "https://kisi:gizli@github.com/kisi/depo.git")?.absoluteString == "https://github.com/kisi/depo")
+        #expect(GitStatus.webURL(fromRemote: "") == nil)
+    }
+}
+
+@Suite("Portlar")
+struct PortTests {
+    @Test func parseLsof() {
+        let text = """
+        p123
+        cnode
+        f23
+        n*:5173
+        f24
+        n[::1]:5173
+        p456
+        cpostgres
+        f5
+        n127.0.0.1:5432
+        p789
+        cControlCenter
+        f9
+        n*:7000
+        """
+        let ports = PortScanner.parseLsof(text)
+        #expect(ports.count == 3)
+        #expect(ports[0].port == 5173)
+        #expect(ports[0].process == "node")
+        #expect(ports[0].localOnly == false)
+        #expect(ports[1].localOnly == true)
+        #expect(ports[2].looksLikeDevServer == false)
+        #expect(ports[2].isStoppable == false)
+    }
+
+    @Test func parseCwd() {
+        let map = PortScanner.parseCwd("p12\nfcwd\nn/Users/a/proje\np13\nfcwd\nn/\n")
+        #expect(map[12]?.path == "/Users/a/proje")
+        #expect(map[13]?.path == "/")
+    }
+
+    @Test func projectName() {
+        let roots = [URL(fileURLWithPath: "/Users/a/Documents/GitHub")]
+        #expect(PortScanner.projectName(for: URL(fileURLWithPath: "/Users/a/Documents/GitHub/site/web"), roots: roots) == "site")
+        #expect(PortScanner.projectName(for: URL(fileURLWithPath: "/Users/a/Desktop"), roots: roots) == nil)
+    }
+
+    @Test func summaries() {
+        let cwd = URL(fileURLWithPath: "/p/ai")
+        let tsx = ListeningPort(pid: 1, process: "node", port: 8787, localOnly: true,
+                                commandLine: "node --import file:///p/ai/node_modules/tsx/dist/loader.mjs /p/ai/server/index.ts", cwd: cwd)
+        #expect(tsx.summary == "tsx · server/index.ts")
+        let vite = ListeningPort(pid: 2, process: "node", port: 5173, localOnly: true,
+                                 commandLine: "node /p/site/node_modules/.bin/vite --host")
+        #expect(vite.summary == "vite")
+        let django = ListeningPort(pid: 3, process: "Python", port: 8000, localOnly: true,
+                                   commandLine: "/usr/bin/python3 manage.py runserver")
+        #expect(django.summary == "manage.py runserver")
+        let claude = ListeningPort(pid: 4, process: "claude", port: 55000, localOnly: true, projectName: "bir-proje")
+        #expect(claude.isStoppable == false)
+        #expect(claude.looksLikeDevServer == false)
+    }
+}
+
+@Suite("Temizlik")
+struct CleanupTests {
+    /// Geçici bir ev klasörü kurar.
+    private func makeHome() throws -> URL {
+        let home = FileManager.default.temporaryDirectory.appendingPathComponent("ferah-test-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+        return home
+    }
+
+    private func write(_ bytes: Int, to url: URL) throws {
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(repeating: 7, count: bytes).write(to: url)
+    }
+
+    @Test func findsKnownCachesAndProjects() async throws {
+        let home = try makeHome()
+        defer { try? FileManager.default.removeItem(at: home) }
+
+        try write(2_000_000, to: home.appendingPathComponent(".npm/_cacache/content/a.bin"))
+        try write(60_000_000, to: home.appendingPathComponent("Library/Caches/com.example.editor/blob.bin"))
+        try write(10_000, to: home.appendingPathComponent("Library/Caches/com.example.tiny/blob.bin"))
+        try write(70_000_000, to: home.appendingPathComponent("Library/Caches/com.apple.Something/blob.bin"))
+
+        let projects = home.appendingPathComponent("Code")
+        try write(100, to: projects.appendingPathComponent("site/package.json"))
+        try write(3_000_000, to: projects.appendingPathComponent("site/node_modules/react/index.js"))
+        try write(2_000_000, to: projects.appendingPathComponent("site/dist/app.js"))
+        try write(100, to: projects.appendingPathComponent("notes/README.md"))
+        try write(10, to: projects.appendingPathComponent("api/.venv/pyvenv.cfg"))
+        try write(1_500_000, to: projects.appendingPathComponent("api/.venv/lib/x.so"))
+
+        var scanner = CleanupScanner(home: home, projectRoots: [projects])
+        scanner.minimumCacheBytes = 50_000_000
+        let items = await scanner.scanAll()
+        let ids = Set(items.map(\.id))
+
+        #expect(ids.contains("npm"))
+        #expect(ids.contains("cache:com.example.editor"))
+        #expect(!ids.contains("cache:com.example.tiny"), "Küçük önbellekler gösterilmemeli")
+        #expect(!ids.contains("cache:com.apple.Something"), "Apple önbellekleri önerilmemeli")
+        #expect(ids.contains("projects:active"))
+        #expect(ids.contains("projects:builds"))
+
+        let deps = try #require(items.first { $0.id == "projects:active" })
+        let labels = Set(deps.entries.compactMap(\.label))
+        #expect(labels.contains("site › node_modules"))
+        #expect(labels.contains("api › .venv"))
+        #expect(deps.safety == .review)
+    }
+
+    @Test func distWithoutMarkerIsIgnored() throws {
+        let home = try makeHome()
+        defer { try? FileManager.default.removeItem(at: home) }
+        // package.json yoksa "dist" bir kaynak klasörü olabilir: dokunma
+        try write(1_000, to: home.appendingPathComponent("proje/dist/belge.txt"))
+        try write(1_000, to: home.appendingPathComponent("proje/build/notlar.txt"))
+        let found = ProjectScanner.findArtifacts(in: home.appendingPathComponent("proje"), maxDepth: 3)
+        #expect(found.isEmpty)
+    }
+
+    @Test func sleepingProjects() {
+        let old = Date().addingTimeInterval(-90 * 86400)
+        let project = Project(url: URL(fileURLWithPath: "/x/eski"), name: "eski", kind: .node, git: nil, lastActivity: old,
+                              artifacts: [ProjectArtifact(url: URL(fileURLWithPath: "/x/eski/node_modules"), kind: .dependencies, bytes: 5_000_000)],
+                              scripts: ["dev"])
+        let items = CleanupScanner.items(from: [project], inactiveDays: 30)
+        #expect(items.count == 1)
+        #expect(items[0].id == "projects:sleeping")
+        #expect(items[0].safety == .safe)
+        #expect(project.devCommand == "npm run dev")
+    }
+
+    @Test func downloadsInstallers() throws {
+        let home = try makeHome()
+        defer { try? FileManager.default.removeItem(at: home) }
+        try write(3_000_000, to: home.appendingPathComponent("Downloads/Uygulama.dmg"))
+        try write(3_000_000, to: home.appendingPathComponent("Downloads/yeni-belge.pdf"))
+        let items = CleanupScanner(home: home, projectRoots: []).scanDownloads()
+        #expect(items.map(\.id) == ["downloads:installers"])
+        #expect(items[0].entries.first?.url.lastPathComponent == "Uygulama.dmg")
+    }
+
+    @Test func cacheNames() {
+        #expect(CacheNaming.displayName(forFolder: "com.spotify.client") == "Spotify")
+        #expect(CacheNaming.displayName(forFolder: "com.adobe.PremierePro.27") == "Premiere Pro")
+        #expect(CacheNaming.displayName(forFolder: "Google") == "Google")
+        #expect(CacheNaming.bundlePrefixes(forFolder: "Google") == ["com.google.Chrome"])
+    }
+}
+
+@Suite("Güvenlik")
+struct SafetyTests {
+    @Test func protectedLocations() {
+        let home = URL(fileURLWithPath: "/Users/deneme")
+        #expect(!Trash.isAllowed(URL(fileURLWithPath: "/Users/deneme"), home: home))
+        #expect(!Trash.isAllowed(URL(fileURLWithPath: "/Users/deneme/Documents"), home: home))
+        #expect(!Trash.isAllowed(URL(fileURLWithPath: "/Users/deneme/Library/Caches"), home: home))
+        #expect(!Trash.isAllowed(URL(fileURLWithPath: "/Users/deneme/.ssh/id_ed25519"), home: home))
+        #expect(!Trash.isAllowed(URL(fileURLWithPath: "/System/Library"), home: home))
+        #expect(!Trash.isAllowed(URL(fileURLWithPath: "/Users/baskasi/Library/Caches/x"), home: home))
+        #expect(Trash.isAllowed(URL(fileURLWithPath: "/Users/deneme/Library/Caches/com.spotify.client"), home: home))
+        #expect(Trash.isAllowed(URL(fileURLWithPath: "/Users/deneme/Code/site/node_modules"), home: home))
+    }
+
+    @Test func trashMovesOnlyAllowed() throws {
+        // Gerçek Çöp Kutusu'na dokunmamak için yalnızca reddedilen yolu dener
+        let outcome = Trash.move([URL(fileURLWithPath: "/etc/hosts")])
+        #expect(outcome.moved.isEmpty)
+        #expect(outcome.failures.count == 1)
+    }
+
+    @Test func everyRulePathIsAllowed() {
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        for rule in CleanupCatalog.rules {
+            for url in rule.urls(home: home) {
+                // İçeriği ayrı ayrı önerilen kurallarda klasörün kendisi değil, çocukları taşınır
+                let target = rule.itemizeChildren ? url.appendingPathComponent("ornek") : url
+                #expect(Trash.isAllowed(target, home: home), "\(rule.id): \(target.path) korunan bir konum olmamalı")
+            }
+        }
+    }
+}
+
+@Suite("Disk")
+struct DiskTests {
+    @Test func levels() {
+        let gb: Int64 = 1_000_000_000
+        #expect(DiskInfo(total: 500 * gb, available: 10 * gb, name: "").level == .critical)
+        #expect(DiskInfo(total: 500 * gb, available: 40 * gb, name: "").level == .tight)
+        #expect(DiskInfo(total: 500 * gb, available: 200 * gb, name: "").level == .comfortable)
+        #expect(DiskInfo.current() != nil)
+    }
+
+    @Test func shellTimeout() {
+        let started = Date()
+        let result = Shell.run("/bin/sleep", ["5"], timeout: 0.5)
+        #expect(!result.ok)
+        #expect(Date().timeIntervalSince(started) < 3)
+    }
+
+    @Test func shellOutput() {
+        let result = Shell.run("/bin/echo", ["merhaba"])
+        #expect(result.ok)
+        #expect(result.output == "merhaba\n")
+    }
+}

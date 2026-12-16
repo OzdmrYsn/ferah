@@ -1,0 +1,439 @@
+import AppKit
+import FerahCore
+import Observation
+import ServiceManagement
+import SwiftUI
+
+enum Section: String, CaseIterable, Identifiable, Hashable {
+    case overview, cleanup, largeFiles, projects, ports
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .overview: "Özet"
+        case .cleanup: "Temizlik"
+        case .largeFiles: "Büyük dosyalar"
+        case .projects: "Projeler"
+        case .ports: "Çalışan sunucular"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .overview: "gauge.with.dots.needle.33percent"
+        case .cleanup: "sparkles"
+        case .largeFiles: "doc.on.doc"
+        case .projects: "folder.badge.gearshape"
+        case .ports: "antenna.radiowaves.left.and.right"
+        }
+    }
+}
+
+/// Uygulamanın tek durum kaynağı.
+@MainActor
+@Observable
+final class AppModel {
+    static let shared = AppModel()
+
+    // MARK: Gezinme
+    var section: Section = .overview
+    var showOnboarding: Bool
+
+    // MARK: Disk
+    var disk: DiskInfo?
+    var trashBytes: Int64?
+
+    // MARK: Temizlik
+    var cleanupItems: [CleanupItem] = []
+    var isScanning = false
+    var lastScan: Date?
+    var selectedPaths: Set<String> = []
+    var runningBundleIDs: Set<String> = []
+    var lastCleanup: CleanupReport?
+    var isCleaning = false
+    var cleanupFilter: CleanupCategory?
+
+    // MARK: Projeler
+    var projects: [Project] = []
+    var isLoadingProjects = false
+    var projectsLoadedAt: Date?
+
+    // MARK: Portlar
+    var ports: [ListeningPort] = []
+    var portsLoadedAt: Date?
+
+    // MARK: Büyük dosyalar
+    var largeFiles: [LargeFile] = []
+    var isFindingLargeFiles = false
+    var largeFilesLoadedAt: Date?
+
+    // MARK: Ayarlar
+    var settings = Preferences()
+
+    var demoMode = false
+
+    struct CleanupReport: Equatable {
+        var bytes: Int64
+        var count: Int
+        var failures: Int
+        var date: Date
+    }
+
+    private var portTimer: Timer?
+    private var diskTimer: Timer?
+
+    init() {
+        showOnboarding = !UserDefaults.standard.bool(forKey: "onboardingDone")
+    }
+
+    // MARK: Başlangıç
+
+    func start() {
+        guard !demoMode else { return }
+        refreshDisk()
+        diskTimer?.invalidate()
+        diskTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.refreshDisk() }
+        }
+        portTimer?.invalidate()
+        portTimer = Timer.scheduledTimer(withTimeInterval: 8, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.refreshPorts() }
+        }
+        refreshPorts()
+        if !showOnboarding {
+            scan()
+        }
+    }
+
+    func finishOnboarding() {
+        UserDefaults.standard.set(true, forKey: "onboardingDone")
+        showOnboarding = false
+        scan()
+    }
+
+    // MARK: Disk
+
+    func refreshDisk() {
+        guard !demoMode else { return }
+        disk = DiskInfo.current()
+        Task.detached(priority: .utility) {
+            let trash = Trash.size()
+            await MainActor.run { AppModel.shared.trashBytes = trash }
+        }
+    }
+
+    // MARK: Tarama
+
+    var projectRoots: [URL] { settings.projectRoots }
+
+    func scan() {
+        guard !isScanning, !demoMode else { return }
+        isScanning = true
+        // Proje öğeleri proje listesinden gelir; onları koru, gerisini yeniden tara
+        cleanupItems.removeAll { $0.category != .projects }
+        refreshRunningApps()
+        var scanner = CleanupScanner(projectRoots: projectRoots)
+        scanner.inactiveProjectDays = settings.inactiveDays
+        scanner.oldDownloadDays = settings.oldDownloadDays
+        scanner.includeProjects = false
+        let firstScan = lastScan == nil
+        let previousSelection = selectedPaths
+        loadProjects()
+        Task.detached(priority: .userInitiated) {
+            await scanner.scan { item in
+                Task { @MainActor in
+                    AppModel.shared.receive(item, preselect: firstScan, previous: previousSelection)
+                }
+            }
+            await MainActor.run {
+                let model = AppModel.shared
+                model.isScanning = false
+                model.lastScan = Date()
+                model.refreshDisk()
+                // Var olmayan seçimleri temizle
+                let valid = Set(model.cleanupItems.flatMap { $0.entries.map(\.id) })
+                if !model.isLoadingProjects { model.selectedPaths.formIntersection(valid) }
+            }
+        }
+    }
+
+    private func receive(_ item: CleanupItem, preselect: Bool, previous: Set<String>) {
+        cleanupItems.removeAll { $0.id == item.id }
+        cleanupItems.append(item)
+        cleanupItems.sort { $0.bytes > $1.bytes }
+        let ids = item.entries.map(\.id)
+        if preselect {
+            if item.safety == .safe && !isAppRunning(for: item) { selectedPaths.formUnion(ids) }
+        } else {
+            selectedPaths.formUnion(ids.filter { previous.contains($0) })
+        }
+    }
+
+    func refreshRunningApps() {
+        runningBundleIDs = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
+    }
+
+    /// Bu öğeyi kullanan uygulama açıksa adını döndürür.
+    func runningAppName(for item: CleanupItem) -> String? {
+        guard !item.bundlePrefixes.isEmpty else { return nil }
+        for app in NSWorkspace.shared.runningApplications {
+            guard let id = app.bundleIdentifier else { continue }
+            if item.bundlePrefixes.contains(where: { id.hasPrefix($0) }) {
+                return app.localizedName ?? id
+            }
+        }
+        return nil
+    }
+
+    func isAppRunning(for item: CleanupItem) -> Bool {
+        guard !item.bundlePrefixes.isEmpty else { return false }
+        return runningBundleIDs.contains { id in item.bundlePrefixes.contains { id.hasPrefix($0) } }
+    }
+
+    // MARK: Seçim
+
+    var totalReclaimable: Int64 { cleanupItems.reduce(0) { $0 + $1.bytes } }
+
+    var safeReclaimable: Int64 {
+        cleanupItems.filter { $0.safety == .safe }.reduce(0) { $0 + $1.bytes }
+    }
+
+    var selectedBytes: Int64 {
+        var total: Int64 = 0
+        for item in cleanupItems {
+            for entry in item.entries where selectedPaths.contains(entry.id) { total += entry.bytes }
+        }
+        return total
+    }
+
+    var selectedCount: Int {
+        cleanupItems.reduce(0) { $0 + $1.entries.filter { selectedPaths.contains($0.id) }.count }
+    }
+
+    enum SelectionState { case none, some, all }
+
+    func selectionState(of item: CleanupItem) -> SelectionState {
+        let count = item.entries.filter { selectedPaths.contains($0.id) }.count
+        if count == 0 { return .none }
+        return count == item.entries.count ? .all : .some
+    }
+
+    func toggle(_ item: CleanupItem) {
+        let ids = item.entries.map(\.id)
+        if selectionState(of: item) == .all {
+            selectedPaths.subtract(ids)
+        } else {
+            selectedPaths.formUnion(ids)
+        }
+    }
+
+    func toggle(_ entry: CleanupEntry) {
+        if selectedPaths.contains(entry.id) { selectedPaths.remove(entry.id) } else { selectedPaths.insert(entry.id) }
+    }
+
+    func selectSafe() {
+        selectedPaths = []
+        for item in cleanupItems where item.safety == .safe && !isAppRunning(for: item) {
+            selectedPaths.formUnion(item.entries.map(\.id))
+        }
+    }
+
+    func selectNone() { selectedPaths = [] }
+
+    func bytes(in category: CleanupCategory) -> Int64 {
+        cleanupItems.filter { $0.category == category }.reduce(0) { $0 + $1.bytes }
+    }
+
+    // MARK: Temizleme
+
+    /// Seçili yolları Çöp Kutusu'na taşır.
+    func cleanSelected() {
+        guard !isCleaning else { return }
+        var urls: [URL] = []
+        var sizes: [URL: Int64] = [:]
+        for item in cleanupItems {
+            for entry in item.entries where selectedPaths.contains(entry.id) {
+                urls.append(entry.url)
+                sizes[entry.url] = entry.bytes
+            }
+        }
+        guard !urls.isEmpty else { return }
+        trash(urls, sizes: sizes)
+    }
+
+    func trash(_ urls: [URL], sizes: [URL: Int64]) {
+        if demoMode { return }
+        isCleaning = true
+        Task.detached(priority: .userInitiated) {
+            let outcome = Trash.move(urls, sizes: sizes)
+            await MainActor.run {
+                let model = AppModel.shared
+                let movedPaths = Set(outcome.moved.map(\.path))
+                model.isCleaning = false
+                model.lastCleanup = CleanupReport(bytes: outcome.bytes, count: outcome.moved.count, failures: outcome.failures.count, date: Date())
+                model.selectedPaths.subtract(movedPaths)
+                model.cleanupItems = model.cleanupItems.compactMap { item in
+                    var copy = item
+                    copy.entries.removeAll { movedPaths.contains($0.id) }
+                    return copy.entries.isEmpty ? nil : copy
+                }
+                model.largeFiles.removeAll { movedPaths.contains($0.id) }
+                model.projects = model.projects.map { project in
+                    var p = project
+                    p.artifacts.removeAll { movedPaths.contains($0.id) }
+                    return p
+                }
+                model.refreshDisk()
+                if outcome.bytes > 0 {
+                    Celebration.notify(bytes: outcome.bytes)
+                }
+            }
+        }
+    }
+
+    /// Finder üzerinden Çöp Kutusu'nu boşaltır (kullanıcı onayından sonra çağrılır).
+    func emptyTrash() {
+        guard !demoMode else { return }
+        Task.detached(priority: .userInitiated) {
+            let script = NSAppleScript(source: "tell application \"Finder\" to empty trash")
+            var error: NSDictionary?
+            script?.executeAndReturnError(&error)
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            await MainActor.run {
+                AppModel.shared.lastCleanup = nil
+                AppModel.shared.refreshDisk()
+            }
+        }
+    }
+
+    // MARK: Projeler
+
+    func loadProjects() {
+        guard !isLoadingProjects, !demoMode else { return }
+        isLoadingProjects = true
+        let roots = projectRoots
+        let inactiveDays = settings.inactiveDays
+        let firstLoad = projectsLoadedAt == nil
+        let previousSelection = selectedPaths
+        Task.detached(priority: .utility) {
+            let projects = await ProjectScanner.scan(roots: roots, includeGit: true, measure: true)
+            let items = CleanupScanner.items(from: projects, inactiveDays: inactiveDays)
+            await MainActor.run {
+                let model = AppModel.shared
+                model.projects = projects
+                model.isLoadingProjects = false
+                model.projectsLoadedAt = Date()
+                model.cleanupItems.removeAll { $0.category == .projects }
+                for item in items {
+                    model.receive(item, preselect: firstLoad, previous: previousSelection)
+                }
+            }
+        }
+    }
+
+    var projectsNeedingAttention: [Project] {
+        projects.filter { project in
+            guard let git = project.git else { return false }
+            return git.changes > 0 || git.untracked > 0 || git.ahead > 0
+        }
+    }
+
+    // MARK: Portlar
+
+    func refreshPorts() {
+        guard !demoMode else { return }
+        let roots = projectRoots
+        Task.detached(priority: .utility) {
+            let ports = PortScanner.scan(projectRoots: roots)
+            await MainActor.run {
+                if AppModel.shared.ports != ports { AppModel.shared.ports = ports }
+                AppModel.shared.portsLoadedAt = Date()
+            }
+        }
+    }
+
+    var devServers: [ListeningPort] { ports.filter(\.looksLikeDevServer) }
+
+    func stop(_ port: ListeningPort, force: Bool = false) {
+        guard !demoMode, port.isStoppable else { return }
+        Task {
+            _ = await PortScanner.stop(pid: port.pid, force: force)
+            refreshPorts()
+        }
+    }
+
+    // MARK: Büyük dosyalar
+
+    func findLargeFiles() {
+        guard !isFindingLargeFiles, !demoMode else { return }
+        isFindingLargeFiles = true
+        let minimum = Int64(settings.largeFileMB) * 1_000_000
+        Task.detached(priority: .userInitiated) {
+            let files = LargeFileFinder.find(minimumBytes: minimum)
+            await MainActor.run {
+                AppModel.shared.largeFiles = files
+                AppModel.shared.isFindingLargeFiles = false
+                AppModel.shared.largeFilesLoadedAt = Date()
+            }
+        }
+    }
+}
+
+/// Kalıcı ayarlar.
+struct Preferences {
+    private let defaults = UserDefaults.standard
+
+    var projectRoots: [URL] {
+        get {
+            if let paths = defaults.stringArray(forKey: "projectRoots") {
+                return paths.map { URL(fileURLWithPath: $0, isDirectory: true) }
+            }
+            return ProjectScanner.defaultRoots()
+        }
+        set { defaults.set(newValue.map(\.path), forKey: "projectRoots") }
+    }
+
+    var inactiveDays: Int {
+        get { defaults.object(forKey: "inactiveDays") as? Int ?? 30 }
+        set { defaults.set(newValue, forKey: "inactiveDays") }
+    }
+
+    var oldDownloadDays: Int {
+        get { defaults.object(forKey: "oldDownloadDays") as? Int ?? 120 }
+        set { defaults.set(newValue, forKey: "oldDownloadDays") }
+    }
+
+    var largeFileMB: Int {
+        get { defaults.object(forKey: "largeFileMB") as? Int ?? 500 }
+        set { defaults.set(newValue, forKey: "largeFileMB") }
+    }
+
+    var menuBarStyle: MenuBarStyle {
+        get { MenuBarStyle(rawValue: defaults.string(forKey: "menuBarStyle") ?? "") ?? .free }
+        set { defaults.set(newValue.rawValue, forKey: "menuBarStyle") }
+    }
+
+    var launchAtLogin: Bool {
+        get { SMAppService.mainApp.status == .enabled }
+        set {
+            do {
+                if newValue { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+            } catch {
+                NSLog("Ferah: oturum açılışı ayarlanamadı: \(error)")
+            }
+        }
+    }
+}
+
+enum MenuBarStyle: String, CaseIterable, Identifiable {
+    case free, percent, icon
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .free: "Boş alan (48 GB)"
+        case .percent: "Doluluk (%91)"
+        case .icon: "Yalnızca simge"
+        }
+    }
+}
