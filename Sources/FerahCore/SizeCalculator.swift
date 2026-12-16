@@ -23,7 +23,8 @@ public enum SizeCalculator {
     ]
 
     /// Bir dosyanın ya da klasörün toplam boyutu. Sembolik bağlantıların hedefi sayılmaz.
-    public static func summary(of url: URL, trackNewest: Bool = false, isCancelled: () -> Bool = { false }) -> Summary {
+    /// - Parameter skipping: içine girilmeyecek klasörlerin tam yolları (macOS korumalı alanlar).
+    public static func summary(of url: URL, trackNewest: Bool = false, skipping: Set<String> = [], isCancelled: () -> Bool = { false }) -> Summary {
         let fm = FileManager.default
         var result = Summary()
 
@@ -43,10 +44,18 @@ public enum SizeCalculator {
             errorHandler: { _, _ in true }
         ) else { return result }
 
+        // Yollar sembolik bağlantı üzerinden de gelebilir (/var → /private/var); ikisini de tanı
+        let skipping = skipping.isEmpty ? skipping : skipping.union(skipping.map {
+            $0.hasPrefix("/private/") ? String($0.dropFirst("/private".count)) : "/private" + $0
+        })
         var counter = 0
         for case let item as URL in enumerator {
             counter += 1
             if counter % 2048 == 0, isCancelled() { break }
+            if !skipping.isEmpty, skipping.contains(item.path) {
+                enumerator.skipDescendants()
+                continue
+            }
             guard let v = try? item.resourceValues(forKeys: Set(keys)) else { continue }
             if v.isSymbolicLink == true { continue }
             guard v.isRegularFile == true else { continue }

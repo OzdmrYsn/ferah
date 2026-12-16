@@ -438,3 +438,18 @@ actor Counter {
     private(set) var value = 0
     func increment() { value += 1 }
 }
+
+@Test func sizeCalculatorSkipsProtectedFolders() throws {
+    let base = FileManager.default.temporaryDirectory.appendingPathComponent("ferah-skip-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: base) }
+    let fm = FileManager.default
+    try fm.createDirectory(at: base.appendingPathComponent("Library/Containers/baska.uygulama"), withIntermediateDirectories: true)
+    try Data(count: 3_000_000).write(to: base.appendingPathComponent("Library/Containers/baska.uygulama/veri"))
+    try fm.createDirectory(at: base.appendingPathComponent("Library/Caches"), withIntermediateDirectories: true)
+    try Data(count: 1_000_000).write(to: base.appendingPathComponent("Library/Caches/onbellek"))
+    let skipping = FolderMap.protectedPaths(home: base)
+    #expect(skipping.contains(base.appendingPathComponent("Library/Containers").path))
+    let summary = SizeCalculator.summary(of: base.appendingPathComponent("Library"), skipping: skipping)
+    #expect(summary.bytes >= 1_000_000)
+    #expect(summary.bytes < 3_000_000, "korumalı klasörün içi sayılmamalı")
+}

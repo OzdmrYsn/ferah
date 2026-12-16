@@ -7,20 +7,40 @@ public struct FolderEntry: Sendable, Identifiable, Hashable {
     /// İçine girilebilir mi? (Uygulama paketleri ve diğer paketler dosya gibi davranır.)
     public var isFolder: Bool
     public var files: Int
+    /// macOS'un koruduğu ve Ferah'ın ölçmediği klasör (diğer uygulamaların verileri, Mail…).
+    public var isProtected: Bool = false
 
     public var id: String { url.path }
     public var name: String { url.lastPathComponent }
 
-    public init(url: URL, bytes: Int64, isFolder: Bool, files: Int = 0) {
+    public init(url: URL, bytes: Int64, isFolder: Bool, files: Int = 0, isProtected: Bool = false) {
         self.url = url
         self.bytes = bytes
         self.isFolder = isFolder
         self.files = files
+        self.isProtected = isProtected
     }
 }
 
 /// Bir klasörün içindekileri ölçer: "yer nereye gidiyor?" sorusunun genel cevabı.
 public enum FolderMap {
+    /// Okunması macOS'ta izin penceresi açan ya da Tam Disk Erişimi isteyen klasörler.
+    /// Ferah bunları ölçmez, haritada "macOS korumalı" olarak gösterir.
+    public static let protectedRelativePaths = [
+        "Library/Containers", "Library/Group Containers", "Library/Mail", "Library/Messages",
+        "Library/Safari", "Library/Suggestions", "Library/Biome", "Library/Metadata/CoreSpotlight",
+        "Library/Daemon Containers", "Library/Accounts", "Library/HomeKit", "Library/IdentityServices",
+        "Library/Calendars", "Library/Reminders", "Library/Sharing", "Library/Cookies",
+        "Library/Application Support/MobileSync", "Library/Application Support/AddressBook",
+        "Library/Application Support/CallHistoryDB", "Library/Application Support/com.apple.TCC",
+        "Library/Application Support/Knowledge", "Library/PersonalizationPortrait", "Library/Trial",
+        "Library/Autosave Information", "Library/Photos", ".Trash",
+    ]
+
+    public static func protectedPaths(home: URL = FileManager.default.homeDirectoryForCurrentUser) -> Set<String> {
+        Set(protectedRelativePaths.map { home.appendingPathComponent($0).path })
+    }
+
     /// Klasörün doğrudan çocukları (gizliler dahil, sembolik bağlantılar hariç).
     public static func children(of folder: URL) -> [URL] {
         let keys: [URLResourceKey] = [.isSymbolicLinkKey]
@@ -43,6 +63,7 @@ public enum FolderMap {
         onEntry: @escaping @Sendable (FolderEntry) async -> Void
     ) async -> [FolderEntry] {
         let urls = children(of: folder)
+        let skipping = protectedPaths()
         var results: [FolderEntry] = []
         await withTaskGroup(of: FolderEntry?.self) { group in
             var iterator = urls.makeIterator()
@@ -50,7 +71,10 @@ public enum FolderMap {
                 guard let url = iterator.next() else { return false }
                 group.addTask(priority: .utility) {
                     guard !Task.isCancelled else { return nil }
-                    let summary = SizeCalculator.summary(of: url, isCancelled: { Task.isCancelled })
+                    if skipping.contains(url.path) {
+                        return FolderEntry(url: url, bytes: 0, isFolder: false, isProtected: true)
+                    }
+                    let summary = SizeCalculator.summary(of: url, skipping: skipping, isCancelled: { Task.isCancelled })
                     guard !Task.isCancelled else { return nil }
                     return FolderEntry(url: url, bytes: summary.bytes, isFolder: isBrowsableFolder(url), files: summary.files)
                 }

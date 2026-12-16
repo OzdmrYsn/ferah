@@ -209,26 +209,38 @@ private struct FolderRow: View {
                     }
                 }
                 GeometryReader { proxy in
+                    if entry.isProtected {
+                        Capsule().fill(.quaternary.opacity(0.4))
+                    } else {
                     ZStack(alignment: .leading) {
                         Capsule().fill(.quaternary.opacity(0.6))
                         Capsule()
                             .fill(LinearGradient(colors: [Theme.mint, Theme.teal], startPoint: .leading, endPoint: .trailing))
                             .frame(width: max(3, proxy.size.width * CGFloat(Double(entry.bytes) / Double(largest))))
                     }
+                    }
                 }
                 .frame(height: 5)
             }
 
-            Text(percentText)
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
-                .frame(width: 46, alignment: .trailing)
+            if entry.isProtected {
+                Label("macOS korumalı", systemImage: "lock.fill")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(width: 128, alignment: .trailing)
+                    .help("Diğer uygulamaların verileri ve kişisel veriler. macOS bu klasörlerin okunmasına izin vermediği için Ferah ölçmez.")
+            } else {
+                Text(percentText)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .frame(width: 46, alignment: .trailing)
 
-            Text(Format.bytes(entry.bytes))
-                .font(.callout.weight(.medium))
-                .monospacedDigit()
-                .frame(width: 76, alignment: .trailing)
+                Text(Format.bytes(entry.bytes))
+                    .font(.callout.weight(.medium))
+                    .monospacedDigit()
+                    .frame(width: 76, alignment: .trailing)
+            }
 
             Image(systemName: "chevron.right")
                 .font(.caption.weight(.semibold))

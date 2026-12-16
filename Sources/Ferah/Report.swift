@@ -40,7 +40,9 @@ enum Report {
         setvbuf(stdout, nil, _IONBF, 0)
         let started = Date()
         print("\(Format.shortPath(folder)) ölçülüyor…")
-        let entries = await FolderMap.measure(folder) { _ in }
+        let measured = await FolderMap.measure(folder) { _ in }
+        let entries = measured.filter { !$0.isProtected }
+        let protected = measured.filter(\.isProtected).map(\.name).sorted()
         let total = entries.reduce(0) { $0 + $1.bytes }
         let largest = max(entries.first?.bytes ?? 1, 1)
         for entry in entries.prefix(30) {
@@ -51,6 +53,9 @@ enum Report {
         if entries.count > 30 {
             let rest = entries.dropFirst(30).reduce(0) { $0 + $1.bytes }
             print("  \(Format.bytes(rest).padding(toLength: 9, withPad: " ", startingAt: 0)) \(String(repeating: " ", count: 24)) ve \(entries.count - 30) öğe daha")
+        }
+        if !protected.isEmpty {
+            print("  macOS korumalı (ölçülmedi): \(protected.joined(separator: ", "))")
         }
         print("  Toplam: \(Format.bytes(total)) · \(entries.count) öğe · \(String(format: "%.1f", Date().timeIntervalSince(started))) sn")
     }
