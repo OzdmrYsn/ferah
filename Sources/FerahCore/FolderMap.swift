@@ -57,13 +57,20 @@ public enum FolderMap {
         return values.isDirectory == true && values.isPackage != true
     }
 
+    /// Yalnızca `stat` ile klasör mü diye bakar. Paket kontrolü (`isPackage`) genişletilmiş
+    /// öznitelik okur ve iCloud Drive yanıt vermediğinde takılabilir; liste onu beklemesin.
+    static func isDirectoryFast(_ url: URL) -> Bool {
+        var isDirectory: ObjCBool = false
+        return FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) && isDirectory.boolValue
+    }
+
     /// Ölçüm başlamadan gösterilecek satırlar: her çocuk "ölçülüyor" olarak.
     public static func placeholders(for folder: URL) -> [FolderEntry] {
         let skipping = protectedPaths()
         return children(of: folder).map { url in
             skipping.contains(url.path)
                 ? FolderEntry(url: url, bytes: 0, isFolder: false, isProtected: true)
-                : FolderEntry(url: url, bytes: 0, isFolder: isBrowsableFolder(url), isPending: true)
+                : FolderEntry(url: url, bytes: 0, isFolder: isDirectoryFast(url), isPending: true)
         }
     }
 
@@ -88,7 +95,7 @@ public enum FolderMap {
                 let entry = FolderEntry(url: url, bytes: 0, isFolder: false, isProtected: true)
                 results.append(entry)
                 await onEntry(entry)
-            } else if (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) != true {
+            } else if !isDirectoryFast(url) {
                 let summary = SizeCalculator.summary(of: url)
                 let entry = FolderEntry(url: url, bytes: summary.bytes, isFolder: false, files: summary.files)
                 results.append(entry)

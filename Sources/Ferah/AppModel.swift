@@ -126,6 +126,10 @@ final class AppModel {
     var mapCache: [String: [FolderEntry]] = [:]
     var mapLoading: Set<String> = []
     var mapExpected: [String: Int] = [:]
+    /// Süren ölçümün başladığı an (yanıt vermeyen klasörleri belirtmek için).
+    var mapStartedAt = Date()
+    /// Arka planda dosya simgeleri yüklendikçe artar; simge gösteren görünümler yenilenir.
+    var iconVersion = 0
     private var mapTask: Task<Void, Never>?
     private var mapGeneration = 0
 
@@ -431,6 +435,7 @@ final class AppModel {
         mapLoading = [key]
         mapCache[key] = []
         mapExpected[key] = nil
+        mapStartedAt = Date()
         mapTask = Task.detached(priority: .utility) {
             let placeholders = FolderMap.placeholders(for: folder)
             await MainActor.run {

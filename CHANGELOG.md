@@ -2,6 +2,11 @@
 
 Ferah'taki önemli değişiklikler. İndirmeler: [Sürümler](https://github.com/OzdmrYsn/ferah/releases).
 
+## 1.3.2 · 16 Aralık 2026
+
+- **iCloud Drive yanıt vermediğinde donma düzeltildi:** dosya simgeleri artık arka planda yüklenir. Disk haritası, Belgeler gibi takılan bir klasör yüzünden boş kalmaz; diğer klasörler ölçülmeye devam eder.
+- Disk haritasında 25 saniyedir ölçülemeyen klasörler "yanıt vermiyor" olarak işaretlenir ve nedeni açıklanır (iCloud'daki dosyalar indirilmeyi ya da eşitlenmeyi bekliyor olabilir).
+
 ## 1.3.1 · 16 Aralık 2026
 
 - Menü çubuğundaki "Çöp Kutusu'nda bekliyor" satırında "Geri al" düğmesi.

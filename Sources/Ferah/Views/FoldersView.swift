@@ -97,7 +97,7 @@ struct FoldersView: View {
         let largest = max(entries.first?.bytes ?? 1, 1)
         return List {
             ForEach(shown) { entry in
-                FolderRow(entry: entry, total: max(total, 1), largest: largest, showPercent: !isLoading) {
+                FolderRow(entry: entry, total: max(total, 1), largest: largest, showPercent: !isLoading, startedAt: model.mapStartedAt) {
                     if entry.isFolder { model.openMapFolder(entry.url) }
                 } onTrash: {
                     pendingTrash = entry
@@ -123,10 +123,21 @@ struct FoldersView: View {
                 .padding(.vertical, 6)
             }
             if isLoading {
-                HStack(spacing: 8) {
-                    ProgressView().controlSize(.small)
-                    Text("Diğer öğeler ölçülüyor…")
-                        .foregroundStyle(.secondary)
+                TimelineView(.periodic(from: .now, by: 5)) { context in
+                    let slow = context.date.timeIntervalSince(model.mapStartedAt) > FolderRow.slowAfter
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        if slow {
+                            Image(systemName: "icloud.and.arrow.down")
+                                .foregroundStyle(.orange)
+                            Text("Bazı klasörler yanıt vermiyor. iCloud Drive'daki dosyalar indirilmeyi ya da eşitlenmeyi bekliyor olabilir; diğer sonuçlar hazır.")
+                                .foregroundStyle(.secondary)
+                        } else {
+                            ProgressView().controlSize(.small)
+                            Text("Diğer öğeler ölçülüyor…")
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .font(.callout)
                 }
                 .padding(.vertical, 6)
             } else if model.mapPath.count == 1, let disk = model.disk, disk.used > total {
@@ -186,7 +197,11 @@ private struct FolderRow: View {
     let total: Int64
     let largest: Int64
     var showPercent = true
+    var startedAt = Date()
     let onOpen: () -> Void
+
+    /// Bu kadar saniyedir ölçülen öğe "yanıt vermiyor" sayılır (çoğunlukla iCloud).
+    static let slowAfter: TimeInterval = 25
     let onTrash: () -> Void
 
     private var percentText: String {
@@ -232,9 +247,16 @@ private struct FolderRow: View {
             }
 
             if entry.isPending {
-                HStack(spacing: 6) {
-                    ProgressView().controlSize(.mini)
-                    Text("ölçülüyor")
+                TimelineView(.periodic(from: .now, by: 5)) { context in
+                    if context.date.timeIntervalSince(startedAt) > Self.slowAfter {
+                        Label("yanıt vermiyor", systemImage: "hourglass")
+                            .help("Bu klasör ölçülürken macOS yanıt vermiyor. iCloud Drive'daysa dosyalar indirilmeyi ya da eşitlenmeyi bekliyor olabilir.")
+                    } else {
+                        HStack(spacing: 6) {
+                            ProgressView().controlSize(.mini)
+                            Text("ölçülüyor")
+                        }
+                    }
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)

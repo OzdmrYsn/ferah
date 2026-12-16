@@ -226,20 +226,51 @@ enum Actions {
         return cache
     }()
 
+    /// Dosyanın simgesi. Ana iş parçacığını asla bekletmez: gerçek simge önbellekte
+    /// yoksa türüne göre genel bir simge döner ve gerçeği arka planda yüklenir.
+    /// (Simge okumak genişletilmiş öznitelik okur; iCloud Drive yanıt vermediğinde
+    /// bu takılabiliyor ve bütün uygulamayı dondurabiliyordu.)
+    @MainActor
     static func icon(for url: URL) -> NSImage {
         let key = url.path as NSString
+        _ = AppModel.shared.iconVersion // arka planda simge gelince yeniden çiz
         if let cached = iconCache.object(forKey: key) { return cached }
-        let image: NSImage
-        if FileManager.default.fileExists(atPath: url.path) {
-            image = NSWorkspace.shared.icon(forFile: url.path)
-        } else if url.pathExtension.isEmpty {
-            // Dosya yoksa (örnek veriler) uzantıya göre simge
-            image = NSWorkspace.shared.icon(for: .folder)
+        var isDirectory: ObjCBool = false
+        let exists = FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory)
+        let generic: NSImage
+        if url.pathExtension.isEmpty || (isDirectory.boolValue && UTType(filenameExtension: url.pathExtension)?.conforms(to: .package) != true) {
+            generic = exists && !isDirectory.boolValue ? NSWorkspace.shared.icon(for: .data) : NSWorkspace.shared.icon(for: .folder)
         } else {
-            image = NSWorkspace.shared.icon(for: UTType(filenameExtension: url.pathExtension) ?? .data)
+            generic = NSWorkspace.shared.icon(for: UTType(filenameExtension: url.pathExtension) ?? .data)
         }
-        iconCache.setObject(image, forKey: key)
-        return image
+        if exists {
+            loadIconInBackground(url.path)
+        } else {
+            // Dosya yoksa (örnek veriler) genel simge yeterli
+            iconCache.setObject(generic, forKey: key)
+        }
+        return generic
+    }
+
+    nonisolated(unsafe) private static var loadingIcons = Set<String>()
+    nonisolated(unsafe) private static var iconRefreshScheduled = false
+
+    @MainActor
+    private static func loadIconInBackground(_ path: String) {
+        guard loadingIcons.insert(path).inserted else { return }
+        DispatchQueue.global(qos: .utility).async {
+            let image = NSWorkspace.shared.icon(forFile: path)
+            iconCache.setObject(image, forKey: path as NSString)
+            Task { @MainActor in
+                loadingIcons.remove(path)
+                // Simgeler art arda gelir: yeniden çizimi topla
+                guard !iconRefreshScheduled else { return }
+                iconRefreshScheduled = true
+                try? await Task.sleep(nanoseconds: 100_000_000)
+                iconRefreshScheduled = false
+                AppModel.shared.iconVersion &+= 1
+            }
+        }
     }
 
     static func openTrash() {
