@@ -28,6 +28,8 @@ struct FerahApp: App {
             CommandGroup(replacing: .help) {
                 Button("Ferah'ı tanıt") { model.showOnboarding = true }
                 Button("Ferah web sitesi") { Actions.open(URL(string: "https://ozdmrysn.github.io/ferah/")!) }
+                Button("Yeni sürümleri gör") { Actions.open(URL(string: "https://github.com/OzdmrYsn/ferah/releases")!) }
+                Button("Hata bildir") { Actions.open(URL(string: "https://github.com/OzdmrYsn/ferah/issues/new")!) }
             }
         }
 

@@ -52,6 +52,17 @@ public struct ListeningPort: Sendable, Hashable, Identifiable {
         return false
     }
 
+    /// Tarayıcıda açılabilecek bir web sunucusu mu? Veritabanları ve kuyruklar değil.
+    public var servesWeb: Bool {
+        guard looksLikeDevServer else { return false }
+        let base = process.lowercased()
+        if Self.nonWebProcesses.contains(where: { base.hasPrefix($0) }) { return false }
+        return !Self.nonWebPorts.contains(port)
+    }
+
+    static let nonWebProcesses = ["postgres", "mysqld", "mariadbd", "mongod", "redis-server", "redis", "memcached", "rabbitmq", "beam.smp", "clickhouse"]
+    static let nonWebPorts: Set<Int> = [5432, 3306, 27017, 6379, 11211, 5672, 9092]
+
     static let interpreters: Set<String> = ["node", "python", "python3", "ruby", "bun", "deno", "php", "java"]
     static let sourceExtensions: Set<String> = ["js", "mjs", "cjs", "ts", "mts", "tsx", "jsx", "py", "rb", "php"]
 

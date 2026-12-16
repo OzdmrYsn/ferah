@@ -115,7 +115,7 @@ struct PortRow: View {
 
             Spacer()
 
-            if port.looksLikeDevServer {
+            if port.servesWeb {
                 Button {
                     Actions.open(port.url)
                 } label: {

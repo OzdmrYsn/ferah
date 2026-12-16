@@ -79,6 +79,17 @@ struct GitTests {
 
 @Suite("Portlar")
 struct PortTests {
+    @Test func onlyWebServersGetABrowserButton() {
+        let vite = ListeningPort(pid: 1, process: "node", port: 5173, localOnly: true, projectName: "site")
+        let postgres = ListeningPort(pid: 2, process: "postgres", port: 5432, localOnly: true, projectName: "api")
+        let redis = ListeningPort(pid: 3, process: "redis-server", port: 6379, localOnly: true)
+        let system = ListeningPort(pid: 4, process: "ControlCenter", port: 7000, localOnly: false)
+        #expect(vite.servesWeb)
+        #expect(!postgres.servesWeb)
+        #expect(!redis.servesWeb)
+        #expect(!system.servesWeb)
+    }
+
     @Test func parseLsof() {
         let text = """
         p123

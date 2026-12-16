@@ -144,6 +144,8 @@ private struct AboutSettings: View {
                 Link("Web sitesi", destination: URL(string: "https://ozdmrysn.github.io/ferah/")!)
                 Text("·").foregroundStyle(.tertiary)
                 Link("GitHub", destination: URL(string: "https://github.com/OzdmrYsn/ferah")!)
+                Text("·").foregroundStyle(.tertiary)
+                Link("Yeni sürümler", destination: URL(string: "https://github.com/OzdmrYsn/ferah/releases")!)
             }
             .font(.callout)
         }
