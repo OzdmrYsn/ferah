@@ -145,6 +145,25 @@
 
       <div class="feature">
         <div class="text">
+          <span class="tag" style="--c:#e8833a">Ne büyüdü?</span>
+          <h3>Bu hafta yer nereye gitti?</h3>
+          <p>Ferah diskin, ev klasörünün ve tanıdığı önbelleklerin boyutunu her gün kaydeder. Son 7 ya da 30 günde neyin büyüdüğünü gösterir: <code>~/Movies +6 GB</code>, <code>Ollama modelleri +4,3 GB</code>.</p>
+          <ul>
+            <li>Bu hızla diskin kaç günde dolacağını söyler; düşük alan bildirimi de bu tahmini içerir.</li>
+            <li>Menü çubuğunda tek satır: “Bu hafta +16 GB · en çok: ~/Movies”.</li>
+            <li>Kayıt yalnızca Mac'inde tutulur; 35 günden eskisi silinir.</li>
+          </ul>
+        </div>
+        <figure class="window small">
+          <picture>
+            <source srcset="assets/screens/growth-dark.png" media="(prefers-color-scheme: dark)">
+            <img src="assets/screens/growth.png" alt="Ne büyüdü kartı: son 7 günde disk 16 GB doldu, bu hızla 18 günde dolacak; en çok büyüyenler ~/Movies, Ollama modelleri ve ~/Library" loading="lazy" width="1360" height="690">
+          </picture>
+        </figure>
+      </div>
+
+      <div class="feature reverse">
+        <div class="text">
           <span class="tag" style="--c:#8b6be6">Menü çubuğu</span>
           <h3>Boş alan her zaman gözünün önünde</h3>
           <p>Menü çubuğunda boş alanı ya da doluluk yüzdesini gösterir. Tıklayınca güvenle açılabilecek alan, çalışan sunucular ve gönderilmemiş değişiklikler tek bakışta.</p>
@@ -156,12 +175,12 @@
         <figure class="panel">
           <picture>
             <source srcset="assets/screens/menubar-dark.png" media="(prefers-color-scheme: dark)">
-            <img src="assets/screens/menubar.png" alt="Menü çubuğu penceresi: 41 GB boş, güvenle açılabilir 31 GB, dört çalışan sunucu" loading="lazy" width="660" height="922">
+            <img src="assets/screens/menubar.png" alt="Menü çubuğu penceresi: 41 GB boş, bu hafta +16 GB, güvenle açılabilir 31 GB, dört çalışan sunucu" loading="lazy" width="660" height="960">
           </picture>
         </figure>
       </div>
 
-      <div class="feature reverse">
+      <div class="feature">
         <div class="text">
           <span class="tag" style="--c:#e5577f">Büyük dosyalar</span>
           <h3>Gigabaytları saniyeler içinde bul</h3>
@@ -197,7 +216,7 @@
         <article>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7 3 12l5 5M16 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <h3>Açık kaynak</h3>
-          <p>Ne yaptığını görmek istersen tüm kod GitHub'da. Swift ve SwiftUI ile yazılmış, 36 testle denetleniyor.</p>
+          <p>Ne yaptığını görmek istersen tüm kod GitHub'da. Swift ve SwiftUI ile yazılmış, 50 testle denetleniyor.</p>
         </article>
       </div>
     </section>

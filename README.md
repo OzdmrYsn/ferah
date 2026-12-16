@@ -40,6 +40,7 @@ Geliştirici ve içerik üreticisi Mac'leri hızla dolar: npm önbelleği, Xcode
 | **Projeler** | Kod klasöründeki her proje için git dalı, kaydedilmemiş değişiklikler, gönderilmemiş commit'ler, geride kalan commit'ler, son çalışma zamanı ve yeniden oluşturulabilir klasörlerin boyutu. VS Code, Terminal, Finder ve GitHub'a tek tık. |
 | **Çalışan sunucular** | Dinlemedeki portlar projelerle eşleşir: `:3000 portfolyo-sitesi · next`. Tarayıcıda aç ya da durdur. Ağa açık sunucular işaretlenir; yapay zekâ ajanları ve sistem servisleri asla durdurulmaz. |
 | **Disk haritası** | Ev klasöründen başlayıp en büyük klasörlere inerek yerin nereye gittiğini gör. Gizli klasörler dahil; macOS korumalı klasörler (Mail, diğer uygulamaların verileri) okunmaz. Terminalden: `Ferah --map ~/Movies`. |
+| **Ne büyüdü?** | Diskin, ev klasörünün ve tanınan önbelleklerin boyutunu her gün kaydeder; son 7 ya da 30 günde en çok büyüyenleri ve bu hızla diskin kaç günde dolacağını gösterir. Kayıt yalnızca Mac'inde tutulur, 35 günden eskisi silinir. |
 | **Büyük dosyalar** | Spotlight ile ev klasöründeki büyük videoları, PSD'leri, arşivleri ve disk görüntülerini saniyeler içinde listeler. Hızlı Bakış, Finder'da göster, Çöp Kutusu'na taşı. |
 | **Menü çubuğu** | Boş alan (ya da doluluk yüzdesi) her zaman görünür. Tıklayınca güvenle açılabilecek alan ve çalışan sunucular. Disk dolmak üzereyken bildirim gönderir. |
 
@@ -55,6 +56,9 @@ Geliştirici ve içerik üreticisi Mac'leri hızla dolar: npm önbelleği, Xcode
   <tr>
     <td width="50%"><img src="docs/assets/screens/folders.png" alt="Disk haritası"><br><sub>Disk haritası: hangi klasör ne kadar yer kaplıyor</sub></td>
     <td width="50%"><img src="docs/assets/screens/large-files.png" alt="Büyük dosyalar"><br><sub>Büyük dosyalar: Spotlight ile saniyeler içinde</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/assets/screens/growth.png" width="620" alt="Ne büyüdü kartı"><br><sub>Ne büyüdü?: son 7 günde neyin büyüdüğü ve diskin ne zaman dolacağı</sub></td>
   </tr>
 </table>
 
@@ -83,7 +87,7 @@ git clone https://github.com/OzdmrYsn/ferah.git
 cd ferah
 ./scripts/build-app.sh --install   # ~/Applications/Ferah.app
 ./scripts/build-app.sh --dmg       # build/Ferah.dmg
-swift test                         # 36 test
+swift test                         # 50 test
 ```
 
 ### Komut satırı
@@ -121,7 +125,7 @@ docs/                  Web sitesi (GitHub Pages)
 
 ## English
 
-**Ferah** (Turkish for “airy, spacious”) is a free, open-source macOS menu bar app that finds what is filling your disk: developer caches (npm, pip, Homebrew, Xcode, Playwright…), creative-app caches (Premiere, After Effects, DaVinci Resolve), local AI models (LM Studio, Ollama, Hugging Face), `node_modules` and `.venv` folders of projects you haven't touched in a month, and large forgotten files. It also shows the git status of all your projects and which dev servers are listening on which ports.
+**Ferah** (Turkish for “airy, spacious”) is a free, open-source macOS menu bar app that finds what is filling your disk: developer caches (npm, pip, Homebrew, Xcode, Playwright…), creative-app caches (Premiere, After Effects, DaVinci Resolve), local AI models (LM Studio, Ollama, Hugging Face), `node_modules` and `.venv` folders of projects you haven't touched in a month, and large forgotten files. It also shows the git status of all your projects and which dev servers are listening on which ports, and keeps a local 35-day size history so it can tell you what grew this week and when your disk will be full at this rate.
 
 Nothing is deleted permanently: everything goes to the Trash. Ferah makes no network requests. The interface is in Turkish. Requires macOS 14 or later; universal binary.
 

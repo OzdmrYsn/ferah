@@ -4,6 +4,10 @@ Ferah'taki önemli değişiklikler. İndirmeler: [Sürümler](https://github.com
 
 ## Yayımlanmadı
 
+- **Ne büyüdü?** Ferah diskin, ev klasörünün üst düzeyindeki klasörlerin ve tanıdığı önbelleklerin boyutunu her gün kaydeder. Özet ekranındaki yeni kart son 7 ya da 30 günde diskin ne kadar dolduğunu, en çok büyüyen 5 konumu ve bu hızla diskin kaç günde dolacağını gösterir; satıra tıklayınca o klasör disk haritasında ya da o önbellek Temizlik'te açılır.
+- Menü çubuğu penceresinde haftalık özet: "Bu hafta +16 GB · en çok: ~/Movies".
+- Düşük alan bildirimi, disk 30 günden kısa sürede dolacaksa tahmini de söyler.
+- Kayıt yalnızca bu Mac'te (`~/Library/Application Support/Ferah/history.json`) tutulur, 35 günden eskisi silinir; Ayarlar'dan tek tıkla silinebilir. Ev klasörü günde bir kez arka planda ölçülür; yanıt vermeyen klasörler (ör. takılan iCloud Drive) 10 dakika sonra atlanır.
 - Proje taraması paket kontrolü için dosyaların genişletilmiş özniteliklerini okumaz (yalnızca uzantıya bakar); iCloud Drive yanıt vermediğinde tarama tek bir klasörü beklemez.
 
 ## 1.3.2 · 16 Aralık 2026
