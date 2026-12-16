@@ -135,5 +135,46 @@ enum DemoData {
             LargeFile(url: url("Downloads/Ubuntu-24.04-arm64.iso"), bytes: 2_700 * mb, lastOpened: daysAgo(300), modified: daysAgo(300)),
         ]
         model.largeFilesLoadedAt = now
+        model.history = history(now: now)
+    }
+
+    /// "Ne büyüdü?" için 30 günlük örnek geçmiş. Son değerler yukarıdaki disk haritası ve
+    /// önbelleklerle uyumludur: Filmler hızla büyüyor, Ollama'ya 4 gün önce model inmiş,
+    /// 12 gün önce bir temizlikle 14 GB açılmış.
+    static func history(now: Date) -> SizeHistory {
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        let gb = 1_000_000_000.0
+        func at(_ daysAgo: Double) -> Date { now.addingTimeInterval(-daysAgo * 86_400) }
+        func bytes(_ value: Double) -> Int64 { Int64(value * gb) }
+        var history = SizeHistory()
+
+        // Disk: 6 saatte bir; günde 2,3 GB artış, 12 gün önce 14 GB temizlik
+        for step in stride(from: 30.0, through: 0, by: -0.25) {
+            let used = 452.7 - 2.3 * step + (step > 12 ? 14 : 0)
+            history.recordDisk(used: bytes(used), at: at(step))
+        }
+
+        // Ev klasörü ve önbellekler: günde bir
+        let folders: [(String, Double, Double)] = [
+            ("Movies", 96.4, 1.0), ("Library", 148.2, 0.4), ("Downloads", 23.1, 0.2),
+            ("Documents", 63.8, 0.05), ("Pictures", 18.3, 0.02),
+        ]
+        for day in stride(from: 30.0, through: 0, by: -1) {
+            history.recordFolders(folders.map { name, final, perDay in
+                FolderEntry(url: home.appendingPathComponent(name), bytes: bytes(final - perDay * day), isFolder: true)
+            }, at: at(day))
+
+            func cache(_ id: String, _ title: String, _ category: CleanupCategory, _ size: Double) -> CleanupItem {
+                CleanupItem(id: id, title: title, detail: "", category: category, safety: .safe,
+                            entries: [CleanupEntry(url: home.appendingPathComponent(".demo/\(id)"), bytes: bytes(size))])
+            }
+            history.recordCaches([
+                cache("ollama-models", "Ollama modelleri", .ai, day > 4 ? 0.91 : 5.21),
+                cache("adobe-media-cache", "Adobe medya önbelleği", .creative, 6.24 - 0.3 * day),
+                cache("npm", "npm önbelleği", .developer, 10.03 - 0.1 * day),
+                cache("cache:com.spotify.client", "Spotify önbelleği", .apps, 2.91 - 0.05 * day),
+            ], at: at(day))
+        }
+        return history
     }
 }

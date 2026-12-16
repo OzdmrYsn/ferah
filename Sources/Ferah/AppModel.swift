@@ -70,6 +70,10 @@ final class AppModel {
     var isFindingLargeFiles = false
     var largeFilesLoadedAt: Date?
 
+    // MARK: Ne büyüdü?
+    var history = SizeHistory()
+    @ObservationIgnored var isRecordingHome = false
+
     // MARK: Ayarlar
     var settings = Preferences()
 
@@ -147,6 +151,7 @@ final class AppModel {
 
     func start() {
         guard !demoMode else { return }
+        loadHistory()
         refreshDisk()
         diskTimer?.invalidate()
         diskTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
@@ -174,6 +179,7 @@ final class AppModel {
         guard !demoMode else { return }
         disk = DiskInfo.current()
         if let disk {
+            if history.recordDisk(used: disk.used, at: Date()) { saveHistory() }
             LowSpaceNotifier.shared.check(disk, reclaimable: lastScan == nil ? nil : safeReclaimable)
         }
         Task.detached(priority: .utility) {
@@ -209,6 +215,9 @@ final class AppModel {
                 let model = AppModel.shared
                 model.isScanning = false
                 model.lastScan = Date()
+                model.history.recordCaches(model.cleanupItems, at: Date())
+                model.saveHistory()
+                model.recordHomeIfDue()
                 model.refreshDisk()
                 // Var olmayan seçimleri temizle
                 let valid = Set(model.cleanupItems.flatMap { $0.entries.map(\.id) })
@@ -480,6 +489,11 @@ final class AppModel {
                 }
                 model.mapLoading.remove(key)
                 model.mapCache[key] = cancelled ? nil : entries.filter { FileManager.default.fileExists(atPath: $0.url.path) }
+                // Ev klasörü ölçüldüyse "Ne büyüdü?" için kaydet (günlük arka plan ölçümünü de erteler)
+                if !cancelled, key == FileManager.default.homeDirectoryForCurrentUser.path {
+                    model.history.recordFolders(entries, at: Date())
+                    model.saveHistory()
+                }
             }
         }
     }
