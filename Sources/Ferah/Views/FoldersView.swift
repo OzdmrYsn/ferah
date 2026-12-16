@@ -190,8 +190,9 @@ private struct FolderRow: View {
     let onTrash: () -> Void
 
     private var percentText: String {
+        if entry.bytes == 0 { return "" }
         let fraction = Double(entry.bytes) / Double(total)
-        if fraction > 0 && fraction < 0.005 { return "<%1" }
+        if fraction < 0.005 { return "<%1" }
         return Format.percent(fraction)
     }
 
@@ -251,8 +252,9 @@ private struct FolderRow: View {
                     .monospacedDigit()
                     .frame(width: 46, alignment: .trailing)
 
-                Text(Format.bytes(entry.bytes))
+                Text(entry.bytes == 0 ? "boş" : Format.bytes(entry.bytes))
                     .font(.callout.weight(.medium))
+                    .foregroundStyle(entry.bytes == 0 ? .secondary : .primary)
                     .monospacedDigit()
                     .frame(width: 76, alignment: .trailing)
             }

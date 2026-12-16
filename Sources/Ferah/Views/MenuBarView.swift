@@ -78,6 +78,12 @@ struct MenuBarView: View {
                     Text("\(Format.bytes(report.bytes)) Çöp Kutusu'nda bekliyor")
                         .font(.caption)
                     Spacer()
+                    if !report.restorable.isEmpty {
+                        Button("Geri al") { model.undoLastCleanup() }
+                            .controlSize(.small)
+                            .disabled(model.isRestoring || model.isCleaning)
+                            .help("Taşınanları eski yerlerine döndür")
+                    }
                     Button("Göster") { Actions.openTrash() }
                         .controlSize(.small)
                 }
